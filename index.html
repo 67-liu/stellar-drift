@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" translate="no">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><link rel="preload" href="src/survey-materials.bin" as="fetch" crossorigin><title>Stellar Drift · Survey Bridge</title><link rel="stylesheet" href="styles.css"><script>if('ontouchstart' in window||navigator.maxTouchPoints>0)document.documentElement.classList.add('touch')</script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><link rel="preload" href="src/survey-materials.bin" as="fetch" crossorigin><title>Stellar Drift · Survey Bridge</title><link rel="stylesheet" href="styles.css?v=3"><script>if('ontouchstart' in window||navigator.maxTouchPoints>0||matchMedia('(hover:none),(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))document.documentElement.classList.add('touch')</script></head>
 <body>
 <canvas id="gameCanvas" aria-label="Flight deck. Select a body to plot its course."></canvas>
 <header id="status-bar" class="glass">
@@ -35,5 +35,5 @@
 <div id="touch-controls" aria-hidden="true"><div id="stick"><i id="stick-knob"></i></div><div id="touch-buttons"><button id="t-boost">BOOST</button><button id="t-scan">SCAN</button><button id="t-probe">PROBE</button></div></div>
 <button id="panel-toggle">☰ 详情</button>
 <div id="rotate-hint" aria-live="polite">↻<br>请把手机横过来<br>ROTATE DEVICE TO LANDSCAPE<br><small>TAP TO ENTER FULLSCREEN</small></div>
-<script type="module" src="game.js"></script>
+<script type="module" src="game.js?v=3"></script>
 </body></html>
