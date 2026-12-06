@@ -1,8 +1,7 @@
 import {surface} from './textures.js';
 import {polygon} from '../planet-renderer.js';
 
-const touchK = typeof document!=='undefined'&&document.documentElement.classList.contains('touch')?.3:1;
-const escortScale = .45*touchK;
+const escortScale = .45;
 const exhaustPlane = -57;
 const white = '#e6e9dc', titanium = '#b4c1c0', gunmetal = '#536470';
 let cruiser, scout;
@@ -137,7 +136,7 @@ function exhaust(c,y,time,thrust) {
 }
 
 function ship(c,pose,flagship,thrust,time,mode,overload){
-    const scale=flagship?touchK:escortScale;
+    const scale=flagship?1:escortScale;
     c.save();c.translate(pose.x,pose.y);c.rotate(pose.angle);c.scale(scale,scale);
     if(flagship){
         cruiser??=bake(cruiserHull);
@@ -162,7 +161,7 @@ function turnToward(a,b,f){
     return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*f;
 }
 function wing(pose,heading,side,spread){
-    return local(pose,(-73+15*spread)*touchK,side*(46+22*spread)*touchK,heading);
+    return local(pose,-73+15*spread,side*(46+22*spread),heading);
 }
 
 function ribbon(c,samples,width){
@@ -204,7 +203,7 @@ export class SurveyFleet {
         for(const sample of g.shipTrail){
             const p={...project(sample),angle:sample.heading};
             lag=turnToward(lag??p.angle,p.angle,.16);
-            tracks[0].push(local(p,exhaustPlane*touchK,0));
+            tracks[0].push(local(p,exhaustPlane,0));
             for(const [index,side] of [[1,-1],[2,1]]){
                 const escort=wing(p,lag,side,0);
                 tracks[index].push(local(escort,exhaustPlane*escortScale,0));
@@ -221,7 +220,7 @@ export class SurveyFleet {
         const escorts=[-1,1].map(side=>wing(lead,formationHeading,side,spread));
         for(let i=0;i<tracks.length;i++)ribbon(c,tracks[i],i===0?4.4:1.7);
         if(scanning){
-            const aperture=local(lead,63*touchK,0);
+            const aperture=local(lead,63,0);
             drawCone(c,aperture,target,target.r,progress,g.frameCount/60);
             for(const [i,escort] of escorts.entries()){
                 const side=i===0?-1:1;

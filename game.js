@@ -80,7 +80,7 @@ function completeScan(b){
     g.hud.showDiscoveryCard(b,r.discoveries,choice=>{
         r.shipLog.at(-1).choice=choice;
         g.scanOrbit=null;g.ship.turn=0;
-        r.consumeFuel(b.fuel);r.consumeTime(Math.max(0,b.days-(g.scanner.locked?1:0)));g.scanner.locked=false;
+        r.consumeFuel(b.fuel);r.consumeTime(Math.max(0,b.days-(g.scanner.locked?1:0)));
         if(choice.fuel)r.addFuel(choice.fuel);
         if(choice.hull)r.repairHull(choice.hull);
         if(choice.cycle)r.cycle+=choice.cycle;
@@ -132,7 +132,6 @@ export function step(){
             ship.angle=Math.atan2(ay,ax);keys={KeyW:Math.hypot(ax,ay)>.13};
         }
     }
-    if(!auto&&g.stick){ship.angle=Math.atan2(g.stick.y,g.stick.x);keys={...g.keys,KeyW:true}}
     g.overload=Boolean(g.keys.ShiftLeft||g.keys.ShiftRight);
     const drive=g.overload?2:1;
     const limit=g.physics.maxSpeed*g.reactor.speed*drive+(g.survey.slipTicks?3:0);
@@ -189,32 +188,6 @@ document.addEventListener('keyup',e=>{delete g.keys[e.code]});
 window.addEventListener('blur',()=>{g.keys={}});
 const wakeAudio=()=>{g.audio.init();if(g.audio.ctx?.state==='suspended')g.audio.ctx.resume().catch(()=>{})};
 document.addEventListener('pointerdown',wakeAudio,{once:true});document.addEventListener('keydown',wakeAudio,{once:true});
-// Touch devices: fullscreen + landscape lock where supported (Android); iOS falls back to the rotate hint.
-const isTouch=document.documentElement.classList.contains('touch');
-if(isTouch){
-    const stick=document.getElementById('stick'),knob=document.getElementById('stick-knob');
-    const free=()=>!g.mapOpen&&!g.hud.cardOpen&&!g.scanner.isScanning()&&g.running;
-    const clearStick=()=>{for(const k of ['KeyW','KeyA','KeyS','KeyD'])delete g.keys[k];g.stick=null;knob.style.transform=''};
-    const moveStick=e=>{
-        const r=stick.getBoundingClientRect(),R=r.width/2;
-        let dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
-        knob.style.transform=`translate(${dx*26}px,${dy*26}px)`;
-        if(!free()){clearStick();return}
-        g.autopilotTarget=null;
-        g.stick=Math.hypot(dx,dy)>.25?{x:dx,y:dy}:null;
-    };
-    stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);moveStick(e)});
-    stick.addEventListener('pointermove',e=>{if(stick.hasPointerCapture(e.pointerId))moveStick(e)});
-    stick.addEventListener('pointerup',clearStick);stick.addEventListener('pointercancel',clearStick);
-    const boost=document.getElementById('t-boost');
-    boost.addEventListener('pointerdown',e=>{e.preventDefault();if(free()){g.keys.ShiftLeft=true;boost.classList.add('on')}});
-    for(const ev of ['pointerup','pointercancel','pointerleave'])boost.addEventListener(ev,()=>{delete g.keys.ShiftLeft;boost.classList.remove('on')});
-    document.getElementById('t-scan').addEventListener('pointerdown',e=>{e.preventDefault();startScan()});
-    document.getElementById('t-probe').addEventListener('pointerdown',e=>{e.preventDefault();g.survey.launch(g,log);display()});
-    document.getElementById('panel-toggle').onclick=()=>document.documentElement.classList.toggle('panel-open');
-}
-const lockLandscape=()=>{if(!isTouch)return;const el=document.documentElement;const fs=el.requestFullscreen?el.requestFullscreen():Promise.resolve();fs.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})};
-document.addEventListener('pointerdown',lockLandscape,{once:true});
 let last=null,accumulator=0,lastHudFrame=-6;
 function frame(now){
     if(last!==null)accumulator+=Math.min(150,now-last);last=now;
