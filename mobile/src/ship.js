@@ -140,12 +140,12 @@ function ship(c,pose,flagship,thrust,time,mode,overload){
     const scale=flagship?touchK:escortScale;
     c.save();c.translate(pose.x,pose.y);c.rotate(pose.angle);c.scale(scale,scale);
     if(flagship){
-        cruiser??=bake(cruiserHull);
+        if(cruiser==null)cruiser=(bake(cruiserHull));
         if(thrust)curvatureWake(c,time,overload);
         curvatureRing(c,false,time,thrust,overload,mode.color);
         for(const y of [-11,0,11])exhaust(c,y,time,thrust);
     }else{
-        scout??=bake(scoutHull);for(const y of [-14,14])exhaust(c,y,time,thrust);
+        if(scout==null)scout=(bake(scoutHull));for(const y of [-14,14])exhaust(c,y,time,thrust);
     }
     c.drawImage(flagship?cruiser:scout,-61,-30,136,60);
     if(flagship)curvatureRing(c,true,time,thrust,overload,mode.color);
@@ -178,7 +178,7 @@ function ribbon(c,samples,width){
     for(const [size,ink,alpha] of [[2.3,'119,161,248',.17],[1,'158,201,255',.68],[.35,'233,248,255',.94]]){
         for(let i=1;i<points.length;i++){
             const f=i/points.length;
-            const a=points[i-1],b=points[i],next=points[i+1]??b;
+            const a=points[i-1],b=points[i],next=(points[i+1]!=null?points[i+1]:b);
             const x0=i===1?a.x:(a.x+b.x)/2,y0=i===1?a.y:(a.y+b.y)/2;
             c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(b.x,b.y,(b.x+next.x)/2,(b.y+next.y)/2);
             c.strokeStyle='rgba('+ink+','+alpha*f+')';c.lineWidth=Math.max(.25,width*size*f);c.stroke();
@@ -203,7 +203,7 @@ export class SurveyFleet {
         let lag;
         for(const sample of g.shipTrail){
             const p={...project(sample),angle:sample.heading};
-            lag=turnToward(lag??p.angle,p.angle,.16);
+            lag=turnToward((lag!=null?lag:p.angle),p.angle,.16);
             tracks[0].push(local(p,exhaustPlane*touchK,0));
             for(const [index,side] of [[1,-1],[2,1]]){
                 const escort=wing(p,lag,side,0);
@@ -212,10 +212,10 @@ export class SurveyFleet {
         }
         const dt=this.frame===null?60:Math.max(0,g.frameCount-this.frame);
         // Decayed trail samples can outlive a stopped ship.
-        const moving=g.shipTrail.at(-1);
+        const moving=g.shipTrail[g.shipTrail.length-1];
         const current=moving&&Math.hypot(moving.x-g.ship.x,moving.y-g.ship.y)<.01;
         const goal=current&&!scanning?lag:angle;
-        this.heading=current&&!scanning?goal:turnToward(this.heading??goal,goal,1-Math.exp(-dt/6));
+        this.heading=current&&!scanning?goal:turnToward((this.heading!=null?this.heading:goal),goal,1-Math.exp(-dt/6));
         this.frame=g.frameCount;
         const formationHeading=g.hud.cardOpen?angle:turnToward(this.heading,angle,spread);
         const escorts=[-1,1].map(side=>wing(lead,formationHeading,side,spread));

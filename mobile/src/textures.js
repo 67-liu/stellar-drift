@@ -142,7 +142,7 @@ export function getTextures() {
 }
 export function getNebula() {
     getTextures();
-    return cache.nebula ??= makeNebula();
+    if(cache.nebula==null)cache.nebula=makeNebula();return cache.nebula;
 }
 
 // The local bank is a lossless bake of this module and the orbital geometry.

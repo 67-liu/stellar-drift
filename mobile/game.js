@@ -78,7 +78,7 @@ function completeScan(b){
     const r=g.resources;b.discovered=true;r.makeDiscovery(b,null);g.audio.playDiscovery();
     log(b.name+' entered in the archive.');
     g.hud.showDiscoveryCard(b,r.discoveries,choice=>{
-        r.shipLog.at(-1).choice=choice;
+        r.shipLog[r.shipLog.length-1].choice=choice;
         g.scanOrbit=null;g.ship.turn=0;
         r.consumeFuel(b.fuel);r.consumeTime(Math.max(0,b.days-(g.scanner.locked?1:0)));g.scanner.locked=false;
         if(choice.fuel)r.addFuel(choice.fuel);
@@ -140,7 +140,7 @@ export function step(){
     const motion=g.physics.updateShip(ship,keys,g.reactor.thrust*drive,limit,g.overload);
     g.burning=motion.thrusting;
     g.survey.flight(g,previous,log);
-    if(g.burning){g.resources.consumeFuel(.02*motion.burn*g.reactor.burn*(g.overload?3:1)*(g.stormTicks?2:1));if(g.frameCount%8===0&&g.audio.ctx?.state==='running')g.audio.playThrust()}
+    if(g.burning){g.resources.consumeFuel(.02*motion.burn*g.reactor.burn*(g.overload?3:1)*(g.stormTicks?2:1));if(g.frameCount%8===0&&g.audio.ctx&&g.audio.ctx.state==='running')g.audio.playThrust()}
     if(motion.speed>.45){
         g.shipTrail.push({x:ship.x,y:ship.y,heading:ship.angle});if(g.shipTrail.length>72)g.shipTrail.shift();
     }else if(g.shipTrail.length)g.shipTrail.shift();
@@ -187,7 +187,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{delete g.keys[e.code]});
 window.addEventListener('blur',()=>{g.keys={}});
-const wakeAudio=()=>{g.audio.init();if(g.audio.ctx?.state==='suspended')g.audio.ctx.resume().catch(()=>{})};
+const wakeAudio=()=>{g.audio.init();if(g.audio.ctx&&g.audio.ctx.state==='suspended')g.audio.ctx.resume().catch(()=>{})};
 document.addEventListener('pointerdown',wakeAudio,{once:true});document.addEventListener('keydown',wakeAudio,{once:true});
 // Touch devices: fullscreen + landscape lock where supported (Android); iOS falls back to the rotate hint.
 const isTouch=document.documentElement.classList.contains('touch');
@@ -213,7 +213,7 @@ if(isTouch){
     document.getElementById('t-probe').addEventListener('pointerdown',e=>{e.preventDefault();g.survey.launch(g,log);display()});
     document.getElementById('panel-toggle').onclick=()=>document.documentElement.classList.toggle('panel-open');
 }
-const lockLandscape=()=>{if(!isTouch)return;const el=document.documentElement;const fs=el.requestFullscreen?el.requestFullscreen():Promise.resolve();fs.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})};
+const lockLandscape=()=>{if(!isTouch)return;const el=document.documentElement;const fs=el.requestFullscreen?el.requestFullscreen():Promise.resolve();fs.then(()=>(screen.orientation&&screen.orientation.lock)&&screen.orientation.lock('landscape')).catch(()=>{})};
 document.addEventListener('pointerdown',lockLandscape,{once:true});
 let last=null,accumulator=0,lastHudFrame=-6;
 function frame(now){
