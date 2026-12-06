@@ -132,6 +132,7 @@ export function step(){
             ship.angle=Math.atan2(ay,ax);keys={KeyW:Math.hypot(ax,ay)>.13};
         }
     }
+    if(!auto&&g.stick){ship.angle=Math.atan2(g.stick.y,g.stick.x);keys={...g.keys,KeyW:true}}
     g.overload=Boolean(g.keys.ShiftLeft||g.keys.ShiftRight);
     const drive=g.overload?2:1;
     const limit=g.physics.maxSpeed*g.reactor.speed*drive+(g.survey.slipTicks?3:0);
@@ -193,14 +194,14 @@ const isTouch=document.documentElement.classList.contains('touch');
 if(isTouch){
     const stick=document.getElementById('stick'),knob=document.getElementById('stick-knob');
     const free=()=>!g.mapOpen&&!g.hud.cardOpen&&!g.scanner.isScanning()&&g.running;
-    const clearStick=()=>{for(const k of ['KeyW','KeyA','KeyS','KeyD'])delete g.keys[k];knob.style.transform=''};
+    const clearStick=()=>{for(const k of ['KeyW','KeyA','KeyS','KeyD'])delete g.keys[k];g.stick=null;knob.style.transform=''};
     const moveStick=e=>{
         const r=stick.getBoundingClientRect(),R=r.width/2;
         let dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
-        knob.style.transform=`translate(${dx*40}px,${dy*40}px)`;
+        knob.style.transform=`translate(${dx*26}px,${dy*26}px)`;
         if(!free()){clearStick();return}
         g.autopilotTarget=null;
-        g.keys.KeyA=dx<-.3;g.keys.KeyD=dx>.3;g.keys.KeyW=dy<-.3;g.keys.KeyS=dy>.3;
+        g.stick=Math.hypot(dx,dy)>.25?{x:dx,y:dy}:null;
     };
     stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);moveStick(e)});
     stick.addEventListener('pointermove',e=>{if(stick.hasPointerCapture(e.pointerId))moveStick(e)});

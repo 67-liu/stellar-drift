@@ -103,3 +103,7 @@ html.touch #stick{width:64px;height:64px;left:10px;bottom:8px}
 html.touch #stick-knob{width:24px;height:24px;left:20px;top:20px}
 html.touch #mission-log{zoom:1;transform:translateY(-76px) scale(.55);transform-origin:bottom left}
 html.touch #log-content{max-height:3.2em}
+/* touch v7: bigger stick moved up-right, log lowered */
+html.touch #stick{width:84px;height:84px;left:28px;bottom:26px}
+html.touch #stick-knob{width:32px;height:32px;left:26px;top:26px}
+html.touch #mission-log{transform:translateY(-52px) scale(.55);transform-origin:bottom left}
