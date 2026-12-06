@@ -97,3 +97,9 @@ html.touch .label,html.touch .planet-label{font-size:10px!important}
 html.touch #stick{width:80px;height:80px;left:12px;bottom:10px}
 html.touch #stick-knob{width:28px;height:28px;left:26px;top:26px}
 html.touch #touch-buttons button{width:44px;height:44px;font-size:8px}
+/* touch compact v6 */
+html.touch #tactical-panel{zoom:1;transform:scale(.8);transform-origin:top right}
+html.touch #stick{width:64px;height:64px;left:10px;bottom:8px}
+html.touch #stick-knob{width:24px;height:24px;left:20px;top:20px}
+html.touch #mission-log{zoom:1;transform:translateY(-76px) scale(.55);transform-origin:bottom left}
+html.touch #log-content{max-height:3.2em}

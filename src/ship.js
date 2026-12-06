@@ -1,7 +1,7 @@
 import {surface} from './textures.js';
 import {polygon} from '../planet-renderer.js';
 
-const touchK = typeof document!=='undefined'&&document.documentElement.classList.contains('touch')?.6:1;
+const touchK = typeof document!=='undefined'&&document.documentElement.classList.contains('touch')?.3:1;
 const escortScale = .45*touchK;
 const exhaustPlane = -57;
 const white = '#e6e9dc', titanium = '#b4c1c0', gunmetal = '#536470';
