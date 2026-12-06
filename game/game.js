@@ -150,17 +150,18 @@ export function step(){
     checkEnd();
 }
 export function display(){g.hud.refresh(g);g.renderer.render(g)}
+const P=e=>document.documentElement.classList.contains('portrait')?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
 canvas.addEventListener('pointermove',e=>{
-    g.pointer={x:e.clientX,y:e.clientY};
+    g.pointer=P(e);
 });
 canvas.addEventListener('pointerleave',()=>{g.pointer=null;g.hover=null;canvas.style.cursor=''});
 canvas.addEventListener('dblclick',e=>{
-    const b=g.renderer.pick(e.clientX,e.clientY);
+    const b=(q=>g.renderer.pick(q.x,q.y))(P(e));
     if(b&&!b.locked&&!g.hud.cardOpen&&!g.scanner.scanning){g.target=b;g.hover=null;autopilot()}
 });
 canvas.addEventListener('pointerdown',e=>{
     if(g.hud.cardOpen||g.scanner.isScanning())return;
-    const b=g.renderer.pick(e.clientX,e.clientY);if(b){g.target=b;stopDrive();display()}
+    const b=(q=>g.renderer.pick(q.x,q.y))(P(e));if(b){g.target=b;stopDrive();display()}
 });
 document.getElementById('btn-scan').onclick=startScan;
 document.getElementById('calibrate').onclick=startScan;
@@ -197,7 +198,7 @@ if(isTouch){
     const clearStick=()=>{for(const k of ['KeyW','KeyA','KeyS','KeyD'])delete g.keys[k];g.stick=null;knob.style.transform=''};
     const moveStick=e=>{
         const r=stick.getBoundingClientRect(),R=r.width/2;
-        let dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
+        const sx=(e.clientX-r.left-R)/R,sy=(e.clientY-r.top-R)/R,rot=document.documentElement.classList.contains('portrait');let dx=rot?sy:sx,dy=rot?-sx:sy;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
         knob.style.transform=`translate(${dx*26}px,${dy*26}px)`;
         if(!free()){clearStick();return}
         g.autopilotTarget=null;
