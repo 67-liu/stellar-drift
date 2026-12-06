@@ -61,6 +61,7 @@ footer{position:absolute;bottom:0;left:0;right:0;height:34px;border-top:1px soli
 @media(max-height:690px){#tactical-panel{max-height:calc(100vh - 112px)}#tactical-panel:has(#scan-progress:not(.hidden)) .scope canvas{height:60px}}
 #rotate-hint{display:none}
 #touch-controls,#panel-toggle{display:none}
+#build-tag{position:fixed;top:2px;right:4px;z-index:70;font-size:9px;opacity:.55;color:var(--cyan);pointer-events:none}
 html.touch #touch-controls{display:block;position:fixed;inset:auto 0 0 0;height:0;z-index:50}
 html.touch #stick{position:fixed;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;border:1px solid var(--cyan);background:rgba(8,13,23,.45);touch-action:none}
 html.touch #stick-knob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:var(--cyan);opacity:.7;pointer-events:none}
