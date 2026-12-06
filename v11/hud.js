@@ -80,7 +80,13 @@ export class HUD{
         byId('coordinates').textContent='X '+Math.round(ship.x)+'  /  Y '+Math.round(ship.y);
         const modules=byId('modules'),moduleText=g.modules.join('|');
         if(modules.dataset.modules!==moduleText){
-            modules.dataset.modules=moduleText;modules.replaceChildren(...g.modules.map(name=>{const tag=document.createElement('span');tag.textContent=name;return tag}));
+            modules.textContent='';
+            for(const name of g.modules){
+                const tag=document.createElement('span');
+                tag.textContent=name;
+                modules.appendChild(tag);
+            }
+            modules.dataset.modules=moduleText;
         }
         byId('scan-progress').classList.toggle('hidden',!scanner.isScanning());
         if(scanner.isScanning()){

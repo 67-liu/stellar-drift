@@ -8,7 +8,6 @@ const craterRelief = new Int8Array(N * N);
 const rng = createRandom(82741);
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 export function surface(w, h = w) {
-    if (typeof OffscreenCanvas === 'function') return new OffscreenCanvas(w, h);
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
     return canvas;
@@ -133,11 +132,9 @@ function makeNebula() {
 let cache;
 export function getTextures() {
     if (cache) return cache;
-    const start = performance.now();
     buildNoise();
     const [terrestrial, volcanic, desert, giant, ocean, clouds] = makePlanets();
     cache = { terrestrial, volcanic, desert, 'gas-giant':giant, ocean, clouds };
-    performance.measure('planet-texture-cache',{start,end:performance.now()});
     return cache;
 }
 export function getNebula() {

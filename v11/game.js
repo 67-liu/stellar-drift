@@ -1,21 +1,16 @@
 import {FieldSurvey,reactorModes,scanRange} from './src/flight-systems.js';
 import {Physics} from './physics.js';
 import {StarMap} from './starmap.js';
-import {Renderer} from './renderer.js?v=12';
+import {Renderer} from './renderer.js';
 import {Scanner} from './scanner.js';
 import {Resources} from './resources.js';
-import {HUD} from './hud.js?v=11';
+import {HUD} from './hud.js';
 import {Audio} from './audio.js';
 import {prepareOrbitalArt} from './planet-renderer.js';
-import {loadMaterialBank} from './src/textures.js';
 
 const canvas=document.getElementById('gameCanvas'), stepMs=1000/60;
 const isTouch=document.documentElement.classList.contains('touch');
 const touchRenderMs=1000/30;
-const materialStart=performance.now();
-const baked=await loadMaterialBank();
-prepareOrbitalArt();
-performance.measure('orbital-material-cache',{start:materialStart,end:performance.now(),detail:{baked}});
 const starMap=new StarMap();
 export const game={
     starMap,physics:new Physics(),scanner:new Scanner(),resources:new Resources(),audio:new Audio(),
@@ -25,6 +20,7 @@ export const game={
     running:true,burning:false,mapOpen:false,autopilotTarget:null,shipTrail:[],eventCooldown:1200,stormTicks:0
 };
 const g=game;
+prepareOrbitalArt();
 // Prepare the mobile audio context during startup, then unlock it on a gesture.
 if(isTouch)g.audio.init();
 let refreshRequested=false;
@@ -282,4 +278,18 @@ function frame(now){
         g.renderer.render(g);
     }
 }
-display();requestAnimationFrame(frame);
+function firstFrame(now){
+    g.hud.refresh(g);
+    g.renderer.render(g);
+    if(!g.renderer.hits.length){
+        // An embedded WebView can report a zero-size viewport before layout settles.
+        requestAnimationFrame(firstFrame);
+        return;
+    }
+    last=now;
+    lastHudFrame=g.frameCount;
+    if(isTouch)nextTouchRender=now+touchRenderMs;
+    document.dispatchEvent(new Event('stellar-ready'));
+    requestAnimationFrame(frame);
+}
+requestAnimationFrame(firstFrame);

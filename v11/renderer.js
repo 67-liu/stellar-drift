@@ -138,7 +138,10 @@ function route(c,a,b,selected,map){
 }
 export class Renderer{
     constructor(canvas,isTouch=false){
-        this.canvas=canvas;this.c=canvas.getContext('2d',{alpha:false});this.fleet=new SurveyFleet();
+        this.canvas=canvas;
+        this.c=canvas.getContext('2d',{alpha:false});
+        if(!this.c)throw new Error('The flight display requires a 2D canvas.');
+        this.fleet=new SurveyFleet();
         this.nebula=getNebula();this.stars=spaceDust();this.rocks=rocks();this.sun=corona();this.hits=[];
         this.isTouch=isTouch;
         this.chartVisible=false;
