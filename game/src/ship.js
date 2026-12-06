@@ -140,12 +140,12 @@ function ship(c,pose,flagship,thrust,time,mode,overload){
     const scale=flagship?touchK:escortScale;
     c.save();c.translate(pose.x,pose.y);c.rotate(pose.angle);c.scale(scale,scale);
     if(flagship){
-        cruiser??=bake(cruiserHull);
+        if(cruiser==null)cruiser=(bake(cruiserHull));
         if(thrust)curvatureWake(c,time,overload);
         curvatureRing(c,false,time,thrust,overload,mode.color);
         for(const y of [-11,0,11])exhaust(c,y,time,thrust);
     }else{
-        scout??=bake(scoutHull);for(const y of [-14,14])exhaust(c,y,time,thrust);
+        if(scout==null)scout=(bake(scoutHull));for(const y of [-14,14])exhaust(c,y,time,thrust);
     }
     c.drawImage(flagship?cruiser:scout,-61,-30,136,60);
     if(flagship)curvatureRing(c,true,time,thrust,overload,mode.color);
