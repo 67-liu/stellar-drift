@@ -60,4 +60,17 @@ footer{position:absolute;bottom:0;left:0;right:0;height:34px;border-top:1px soli
 #tactical-panel:has(#scan-progress:not(.hidden)) dl{margin-block:8px;padding-block:8px}
 @media(max-height:690px){#tactical-panel{max-height:calc(100vh - 112px)}#tactical-panel:has(#scan-progress:not(.hidden)) .scope canvas{height:60px}}
 #rotate-hint{display:none}
-@media(orientation:portrait) and (pointer:coarse){#rotate-hint{display:flex;position:fixed;inset:0;z-index:99;align-items:center;justify-content:center;text-align:center;background:#080d17;color:var(--cyan);font-size:16px;letter-spacing:2px;line-height:2.2}#rotate-hint small{font-size:10px;color:var(--muted)}}
+#touch-controls,#panel-toggle{display:none}
+html.touch #touch-controls{display:block;position:fixed;inset:auto 0 0 0;height:0;z-index:50}
+html.touch #stick{position:fixed;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;border:1px solid var(--cyan);background:rgba(8,13,23,.45);touch-action:none}
+html.touch #stick-knob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:var(--cyan);opacity:.7;pointer-events:none}
+html.touch #touch-buttons{position:fixed;right:24px;bottom:24px;display:flex;gap:10px;touch-action:none}
+html.touch #touch-buttons button{width:64px;height:64px;border-radius:50%;font-size:10px;background:rgba(8,13,23,.6);color:var(--cyan);border:1px solid var(--cyan)}
+html.touch #touch-buttons button.on{background:var(--cyan);color:#080d17}
+html.touch footer{display:none}
+html.touch #log-content{max-height:2.8em;overflow:hidden}
+html.touch #radar-system{transform:scale(.6);transform-origin:bottom left}
+html.touch #panel-toggle{display:block;position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:60;padding:4px 10px;font-size:11px}
+html.touch:not(.panel-open) #tactical-panel :is(.scope,dl,.reactor,.modules,#btn-probe){display:none}
+html.touch #tactical-panel{max-height:calc(100vh - 160px);font-size:11px}
+@media(orientation:portrait){html.touch #rotate-hint{display:flex;position:fixed;inset:0;z-index:99;align-items:center;justify-content:center;text-align:center;background:#080d17;color:var(--cyan);font-size:16px;letter-spacing:2px;line-height:2.2}#rotate-hint small{font-size:10px;color:var(--muted)}}

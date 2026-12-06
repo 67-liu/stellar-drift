@@ -189,7 +189,30 @@ window.addEventListener('blur',()=>{g.keys={}});
 const wakeAudio=()=>{g.audio.init();if(g.audio.ctx?.state==='suspended')g.audio.ctx.resume().catch(()=>{})};
 document.addEventListener('pointerdown',wakeAudio,{once:true});document.addEventListener('keydown',wakeAudio,{once:true});
 // Touch devices: fullscreen + landscape lock where supported (Android); iOS falls back to the rotate hint.
-const lockLandscape=()=>{if(!matchMedia('(pointer:coarse)').matches)return;const el=document.documentElement;const fs=el.requestFullscreen?el.requestFullscreen():Promise.resolve();fs.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})};
+const isTouch=document.documentElement.classList.contains('touch');
+if(isTouch){
+    const stick=document.getElementById('stick'),knob=document.getElementById('stick-knob');
+    const free=()=>!g.mapOpen&&!g.hud.cardOpen&&!g.scanner.isScanning()&&g.running;
+    const clearStick=()=>{for(const k of ['KeyW','KeyA','KeyS','KeyD'])delete g.keys[k];knob.style.transform=''};
+    const moveStick=e=>{
+        const r=stick.getBoundingClientRect(),R=r.width/2;
+        let dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
+        knob.style.transform=`translate(${dx*40}px,${dy*40}px)`;
+        if(!free()){clearStick();return}
+        g.autopilotTarget=null;
+        g.keys.KeyA=dx<-.3;g.keys.KeyD=dx>.3;g.keys.KeyW=dy<-.3;g.keys.KeyS=dy>.3;
+    };
+    stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);moveStick(e)});
+    stick.addEventListener('pointermove',e=>{if(stick.hasPointerCapture(e.pointerId))moveStick(e)});
+    stick.addEventListener('pointerup',clearStick);stick.addEventListener('pointercancel',clearStick);
+    const boost=document.getElementById('t-boost');
+    boost.addEventListener('pointerdown',e=>{e.preventDefault();if(free()){g.keys.ShiftLeft=true;boost.classList.add('on')}});
+    for(const ev of ['pointerup','pointercancel','pointerleave'])boost.addEventListener(ev,()=>{delete g.keys.ShiftLeft;boost.classList.remove('on')});
+    document.getElementById('t-scan').addEventListener('pointerdown',e=>{e.preventDefault();startScan()});
+    document.getElementById('t-probe').addEventListener('pointerdown',e=>{e.preventDefault();g.survey.launch(g,log);display()});
+    document.getElementById('panel-toggle').onclick=()=>document.documentElement.classList.toggle('panel-open');
+}
+const lockLandscape=()=>{if(!isTouch)return;const el=document.documentElement;const fs=el.requestFullscreen?el.requestFullscreen():Promise.resolve();fs.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})};
 document.addEventListener('pointerdown',lockLandscape,{once:true});
 let last=null,accumulator=0,lastHudFrame=-6;
 function frame(now){
