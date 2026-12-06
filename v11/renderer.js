@@ -188,6 +188,11 @@ export class Renderer{
         this.resize();
         const {c,w,h}=this,t=g.frameCount/60,map=g.mapOpen;
         const avail=document.getElementById('tactical-panel').offsetLeft;
+        const backdrop=this.backdrops&&this.backdrops[map?1:0];
+        if(!w||!h||avail<=0||(backdrop&&(!backdrop.width||!backdrop.height))){
+            this.hits=[];
+            return;
+        }
         const sceneScale=Math.min(w/1280,h/800);
         const zoom=sceneScale*(g.scanner.isScanning()||g.hud.cardOpen?1.65:1);
         const ship={x:avail*(g.scanner.isScanning()?.40:.465),y:h*.508};
@@ -209,8 +214,8 @@ export class Renderer{
             const d=Math.hypot(dx,dy), radius=d<=280?d/280*.41:d<=790?.43+(d-280)/510*.28:.73+Math.min(1,(d-790)/560)*.27;
             return {x:origin.x+Math.cos(a)*mr*radius,y:origin.y+Math.sin(a)*mr*radius};
         };
-        if(this.backdrops){
-            c.drawImage(this.backdrops[map?1:0],0,0,w,h);
+        if(backdrop){
+            c.drawImage(backdrop,0,0,w,h);
         }else{
             c.fillStyle='#080c18';c.fillRect(0,0,w,h);
             c.globalCompositeOperation='screen';c.globalAlpha=map?.24:.96;

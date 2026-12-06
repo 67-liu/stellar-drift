@@ -1,7 +1,7 @@
 import {FieldSurvey,reactorModes,scanRange} from './src/flight-systems.js';
 import {Physics} from './physics.js';
 import {StarMap} from './starmap.js';
-import {Renderer} from './renderer.js?v=11';
+import {Renderer} from './renderer.js?v=12';
 import {Scanner} from './scanner.js';
 import {Resources} from './resources.js';
 import {HUD} from './hud.js?v=11';
@@ -187,16 +187,21 @@ canvas.addEventListener('pointerdown',e=>{
     if(g.hud.cardOpen||g.scanner.isScanning()||g.mapOpen!==g.renderer.chartVisible)return;
     const {x,y}=P(e),body=g.renderer.pick(x,y);
     if(!body)return;
-    if(touch&&g.mapOpen){
-        if(body.locked){
-            log('中继站尚未解锁，先勘测其他行星。');
-            return;
-        }
+    const fromChart=touch&&g.mapOpen;
+    if(fromChart&&body.locked){
+        log('中继站尚未解锁，先勘测其他行星。');
+        return;
+    }
+    if(fromChart){
         chartSelectionTouch={x:e.clientX,y:e.clientY,time:e.timeStamp};
         g.mapOpen=false;g.hover=null;g.pointer=null;
-        log('已选定航行目标：'+body.name+'。');
     }
-    g.target=body;stopDrive();display();
+    if(touch&&(fromChart||body!==g.target)){
+        log(body.locked?'中继站尚未解锁，先勘测其他行星。':'已选定'+body.name+'，点「自动驾驶」前往。');
+    }
+    if(body!==g.target)g.autopilotTarget=null;
+    g.target=body;
+    display();
 });
 document.getElementById('btn-scan').onclick=startScan;
 document.getElementById('calibrate').onclick=startScan;
@@ -256,23 +261,11 @@ if(isTouch){
         document.documentElement.classList.toggle('panel-open');
         display();
     };
-    // Hosted games can use the host viewport. A direct browser visit can still
-    // enter fullscreen from the flight canvas without interrupting HUD buttons.
-    if(window.top===window&&document.fullscreenEnabled){
-        const enterFlightFullscreen=e=>{
-            if(e.pointerType==='mouse'||pressBelongsToChart||g.mapOpen||e.detail>1||!g.running||g.hud.cardOpen||g.scanner.isScanning())return;
-            canvas.removeEventListener('click',enterFlightFullscreen);
-            const root=document.documentElement;
-            if(document.fullscreenElement||!root.requestFullscreen)return;
-            root.requestFullscreen({navigationUI:'hide'})
-                .then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape'))
-                .catch(()=>{});
-        };
-        canvas.addEventListener('click',enterFlightFullscreen);
-    }
 }
 let last=null,accumulator=0,lastHudFrame=-6,nextTouchRender=0;
 function frame(now){
+    // A transient canvas error must not cancel every subsequent frame.
+    requestAnimationFrame(frame);
     if(last!==null)accumulator+=Math.min(150,now-last);last=now;
     while(accumulator>=stepMs){step();accumulator-=stepMs}
     // Simulation stays at 60 steps per second even when mobile paints at 30.
@@ -288,6 +281,5 @@ function frame(now){
         }
         g.renderer.render(g);
     }
-    requestAnimationFrame(frame);
 }
 display();requestAnimationFrame(frame);
