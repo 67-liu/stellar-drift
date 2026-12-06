@@ -59,3 +59,5 @@ footer{position:absolute;bottom:0;left:0;right:0;height:34px;border-top:1px soli
 #tactical-panel:has(#scan-progress:not(.hidden)) .scope canvas{height:92px}
 #tactical-panel:has(#scan-progress:not(.hidden)) dl{margin-block:8px;padding-block:8px}
 @media(max-height:690px){#tactical-panel{max-height:calc(100vh - 112px)}#tactical-panel:has(#scan-progress:not(.hidden)) .scope canvas{height:60px}}
+#rotate-hint{display:none}
+@media(orientation:portrait) and (pointer:coarse){#rotate-hint{display:flex;position:fixed;inset:0;z-index:99;align-items:center;justify-content:center;text-align:center;background:#080d17;color:var(--cyan);font-size:16px;letter-spacing:2px;line-height:2.2}#rotate-hint small{font-size:10px;color:var(--muted)}}

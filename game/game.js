@@ -188,6 +188,9 @@ document.addEventListener('keyup',e=>{delete g.keys[e.code]});
 window.addEventListener('blur',()=>{g.keys={}});
 const wakeAudio=()=>{g.audio.init();if(g.audio.ctx?.state==='suspended')g.audio.ctx.resume().catch(()=>{})};
 document.addEventListener('pointerdown',wakeAudio,{once:true});document.addEventListener('keydown',wakeAudio,{once:true});
+// Touch devices: fullscreen + landscape lock where supported (Android); iOS falls back to the rotate hint.
+const lockLandscape=()=>{if(!matchMedia('(pointer:coarse)').matches)return;const el=document.documentElement;const fs=el.requestFullscreen?el.requestFullscreen():Promise.resolve();fs.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})};
+document.addEventListener('pointerdown',lockLandscape,{once:true});
 let last=null,accumulator=0,lastHudFrame=-6;
 function frame(now){
     if(last!==null)accumulator+=Math.min(150,now-last);last=now;
