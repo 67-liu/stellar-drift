@@ -78,7 +78,7 @@ function completeScan(b){
     const r=g.resources;b.discovered=true;r.makeDiscovery(b,null);g.audio.playDiscovery();
     log(b.name+' entered in the archive.');
     g.hud.showDiscoveryCard(b,r.discoveries,choice=>{
-        r.shipLog.at(-1).choice=choice;
+        r.shipLog[r.shipLog.length-1].choice=choice;
         g.scanOrbit=null;g.ship.turn=0;
         r.consumeFuel(b.fuel);r.consumeTime(Math.max(0,b.days-(g.scanner.locked?1:0)));g.scanner.locked=false;
         if(choice.fuel)r.addFuel(choice.fuel);

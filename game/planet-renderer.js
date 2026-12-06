@@ -79,8 +79,8 @@ function makeStation() {
 let relay;
 export function prepareOrbitalArt(){
     const maps=getTextures();
-    rings??=maps.ringBack?[maps.ringBack,maps.ringFront]:ringSprites();
-    relay??=maps.chassis?{chassis:maps.chassis,ring:maps.wheel}:makeStation();
+    if(rings==null)rings=(maps.ringBack?[maps.ringBack,maps.ringFront]:ringSprites());
+    if(relay==null)relay=(maps.chassis?{chassis:maps.chassis,ring:maps.wheel}:makeStation());
 }
 export function orbitalLayers(){
     prepareOrbitalArt();return {ringBack:rings[0],ringFront:rings[1],chassis:relay.chassis,wheel:relay.ring};
@@ -100,7 +100,7 @@ export function bodyArt(c,body,x,y,r,time=0) {
     const maps=getTextures(); c.save(); c.translate(x,y);
     if(body.type==='station') station(c,r,time);
     else {
-        if(body.type==='gas-giant'){rings??=ringSprites();drawRing(c,rings[0],r)}
+        if(body.type==='gas-giant'){if(rings==null)rings=(ringSprites());drawRing(c,rings[0],r)}
         const halo=c.createRadialGradient(0,0,r*.86,0,0,r*1.19);
         halo.addColorStop(0,body.color+'36'); halo.addColorStop(1,body.color+'00');
         c.fillStyle=halo;c.fillRect(-1.2*r,-1.2*r,2.4*r,2.4*r);

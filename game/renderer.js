@@ -98,7 +98,7 @@ function polar(c,x,y,rings,map){
         const a=map?1.43:i===0?.37:2.12;
         text(c,label.toUpperCase(),x+Math.cos(a)*r+4,y+Math.sin(a)*r-4,map?'#abbfc5':'#84959d',10);
     }
-    const r=rings.at(-1).r;
+    const r=rings[rings.length-1].r;
     if(map){
         for(let k=0;k<4;k++){const a=k*TAU/4-Math.PI/2,dx=Math.cos(a),dy=Math.sin(a);
             c.setLineDash([2,6]);stroke(c,[[x,y],[x+dx*r,y+dy*r]],'#819aa050');c.setLineDash([]);

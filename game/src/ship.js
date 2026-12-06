@@ -212,7 +212,7 @@ export class SurveyFleet {
         }
         const dt=this.frame===null?60:Math.max(0,g.frameCount-this.frame);
         // Decayed trail samples can outlive a stopped ship.
-        const moving=g.shipTrail.at(-1);
+        const moving=g.shipTrail[g.shipTrail.length-1];
         const current=moving&&Math.hypot(moving.x-g.ship.x,moving.y-g.ship.y)<.01;
         const goal=current&&!scanning?lag:angle;
         this.heading=current&&!scanning?goal:turnToward(this.heading??goal,goal,1-Math.exp(-dt/6));
