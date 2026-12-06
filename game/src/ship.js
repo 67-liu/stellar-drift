@@ -178,7 +178,7 @@ function ribbon(c,samples,width){
     for(const [size,ink,alpha] of [[2.3,'119,161,248',.17],[1,'158,201,255',.68],[.35,'233,248,255',.94]]){
         for(let i=1;i<points.length;i++){
             const f=i/points.length;
-            const a=points[i-1],b=points[i],next=points[i+1]??b;
+            const a=points[i-1],b=points[i],next=(points[i+1]!=null?points[i+1]:b);
             const x0=i===1?a.x:(a.x+b.x)/2,y0=i===1?a.y:(a.y+b.y)/2;
             c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(b.x,b.y,(b.x+next.x)/2,(b.y+next.y)/2);
             c.strokeStyle='rgba('+ink+','+alpha*f+')';c.lineWidth=Math.max(.25,width*size*f);c.stroke();
@@ -203,7 +203,7 @@ export class SurveyFleet {
         let lag;
         for(const sample of g.shipTrail){
             const p={...project(sample),angle:sample.heading};
-            lag=turnToward(lag??p.angle,p.angle,.16);
+            lag=turnToward((lag!=null?lag:p.angle),p.angle,.16);
             tracks[0].push(local(p,exhaustPlane*touchK,0));
             for(const [index,side] of [[1,-1],[2,1]]){
                 const escort=wing(p,lag,side,0);
@@ -215,7 +215,7 @@ export class SurveyFleet {
         const moving=g.shipTrail[g.shipTrail.length-1];
         const current=moving&&Math.hypot(moving.x-g.ship.x,moving.y-g.ship.y)<.01;
         const goal=current&&!scanning?lag:angle;
-        this.heading=current&&!scanning?goal:turnToward(this.heading??goal,goal,1-Math.exp(-dt/6));
+        this.heading=current&&!scanning?goal:turnToward((this.heading!=null?this.heading:goal),goal,1-Math.exp(-dt/6));
         this.frame=g.frameCount;
         const formationHeading=g.hud.cardOpen?angle:turnToward(this.heading,angle,spread);
         const escorts=[-1,1].map(side=>wing(lead,formationHeading,side,spread));

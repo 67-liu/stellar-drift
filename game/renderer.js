@@ -238,5 +238,5 @@ export class Renderer{
             text(c,g.survey.alert,ship.x+8,ship.y-48,'#ffe3ad',12);
         }
     }
-    pick(x,y){return this.hits.find(p=>Math.hypot(x-p.x,y-p.y)<Math.max(18,p.r*1.25))?.body}
+    pick(x,y){const h=this.hits.find(p=>Math.hypot(x-p.x,y-p.y)<Math.max(18,p.r*1.25));return h&&h.body}
 }

@@ -24,6 +24,6 @@ export class StarMap {
     }
     sectorOf(x,y){
         const d=Math.hypot(x-this.center.x,y-this.center.y);
-        return (this.sectorRings.find(r=>d<=r.radius)??this.sectorRings[2]).label;
+        return (this.sectorRings.find(r=>d<=r.radius)||this.sectorRings[2]).label;
     }
 }
