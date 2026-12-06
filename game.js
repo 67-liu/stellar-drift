@@ -80,7 +80,7 @@ function completeScan(b){
     g.hud.showDiscoveryCard(b,r.discoveries,choice=>{
         r.shipLog.at(-1).choice=choice;
         g.scanOrbit=null;g.ship.turn=0;
-        r.consumeFuel(b.fuel);r.consumeTime(Math.max(0,b.days-(g.scanner.locked?1:0)));
+        r.consumeFuel(b.fuel);r.consumeTime(Math.max(0,b.days-(g.scanner.locked?1:0)));g.scanner.locked=false;
         if(choice.fuel)r.addFuel(choice.fuel);
         if(choice.hull)r.repairHull(choice.hull);
         if(choice.cycle)r.cycle+=choice.cycle;
