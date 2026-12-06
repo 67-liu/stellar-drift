@@ -75,3 +75,15 @@ html.touch #panel-toggle{display:block;position:fixed;top:8px;left:50%;transform
 html.touch:not(.panel-open) #tactical-panel :is(.scope,dl,.reactor,.modules,#btn-probe){display:none}
 html.touch #tactical-panel{max-height:calc(100vh - 160px);font-size:11px}
 @media(orientation:portrait){html.touch #rotate-hint{display:flex;position:fixed;inset:0;z-index:99;align-items:center;justify-content:center;text-align:center;background:#080d17;color:var(--cyan);font-size:16px;letter-spacing:2px;line-height:2.2}#rotate-hint small{font-size:10px;color:var(--muted)}}
+/* touch fullscreen layout */
+html.touch,html.touch body{height:100dvh;overflow:hidden}
+html.touch body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+html.touch header{transform:scale(.62);transform-origin:top left;width:161%}
+html.touch #panel-toggle{left:auto;right:8px;top:22px;transform:none}
+html.touch #tactical-panel{width:30vw!important;max-height:calc(100dvh - 110px)!important;overflow:auto;font-size:10px;top:64px!important}
+html.touch #tactical-panel button{padding:4px 8px;font-size:11px}
+html.touch #log-content{font-size:10px;max-height:2.6em}
+html.touch #stick{width:96px;height:96px;left:16px;bottom:12px}
+html.touch #stick-knob{width:32px;height:32px;left:32px;top:32px}
+html.touch #touch-buttons{right:16px;bottom:12px;gap:8px}
+html.touch #touch-buttons button{width:52px;height:52px;font-size:9px}
