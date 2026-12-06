@@ -74,7 +74,7 @@ html.touch #radar-system{transform:scale(.6);transform-origin:bottom left}
 html.touch #panel-toggle{display:block;position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:60;padding:4px 10px;font-size:11px}
 html.touch:not(.panel-open) #tactical-panel :is(.scope,dl,.reactor,.modules,#btn-probe){display:none}
 html.touch #tactical-panel{max-height:calc(100vh - 160px);font-size:11px}
-@media(orientation:portrait){html.touch #rotate-hint{display:flex;position:fixed;inset:0;z-index:99;align-items:center;justify-content:center;text-align:center;background:#080d17;color:var(--cyan);font-size:16px;letter-spacing:2px;line-height:2.2}#rotate-hint small{font-size:10px;color:var(--muted)}}
+/* v9: portrait -> CSS-rotated landscape, no rotate hint */
 /* touch fullscreen layout */
 html.touch,html.touch body{height:100dvh;overflow:hidden}
 html.touch body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
@@ -107,3 +107,8 @@ html.touch #log-content{max-height:3.2em}
 html.touch #stick{width:84px;height:84px;left:28px;bottom:26px}
 html.touch #stick-knob{width:32px;height:32px;left:26px;top:26px}
 html.touch #mission-log{transform:translateY(-52px) scale(.55);transform-origin:bottom left}
+
+/* v9 portrait auto-landscape */
+html.touch.portrait body{position:fixed;top:0;left:0;width:var(--H);height:var(--W);padding:0;transform-origin:top left;transform:rotate(90deg) translateY(-100%)}
+html.touch.portrait #tactical-panel{max-height:calc(var(--W) - 110px)!important}
+html.touch.portrait #rotate-hint{display:none!important}
