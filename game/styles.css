@@ -87,3 +87,13 @@ html.touch #stick{width:96px;height:96px;left:16px;bottom:12px}
 html.touch #stick-knob{width:32px;height:32px;left:32px;top:32px}
 html.touch #touch-buttons{right:16px;bottom:12px;gap:8px}
 html.touch #touch-buttons button{width:52px;height:52px;font-size:9px}
+/* touch compact v5 */
+html.touch #tactical-panel{zoom:.7;width:40vw!important;top:70px!important}
+html.touch header{transform:scale(.5);width:200%}
+html.touch #panel-toggle{zoom:.7;top:12px}
+html.touch #ships-log,html.touch #log{zoom:.65}
+html.touch .nav-title,html.touch h1,html.touch h2{zoom:.7}
+html.touch .label,html.touch .planet-label{font-size:10px!important}
+html.touch #stick{width:80px;height:80px;left:12px;bottom:10px}
+html.touch #stick-knob{width:28px;height:28px;left:26px;top:26px}
+html.touch #touch-buttons button{width:44px;height:44px;font-size:8px}
