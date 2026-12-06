@@ -1,5 +1,5 @@
 // Package the playable Stellar Drift survey and its four bridge captures for the make.fun judge.
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,11 +8,27 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const screenshotDir = join(here, 'screenshots');
+const screenshotByteLimit = 256 * 1024;
+const dossierByteLimit = 1536 * 1024;
+
+const screenshots = readdirSync(screenshotDir, { withFileTypes: true });
+if (screenshots.length < 3 || screenshots.length > 4) {
+  throw new Error(`Expected 3 or 4 screenshots, found ${screenshots.length}.`);
+}
+for (const shot of screenshots) {
+  if (!shot.isFile() || !/^[^.].*\.(?:jpe?g|png)$/i.test(shot.name)) {
+    throw new Error(`Expected a JPEG or PNG screenshot file: ${shot.name}`);
+  }
+  const size = lstatSync(join(screenshotDir, shot.name)).size;
+  if (size > screenshotByteLimit) {
+    throw new Error(`Screenshot ${shot.name} is ${size} bytes, over the ${screenshotByteLimit}-byte limit.`);
+  }
+}
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+cpSync(screenshotDir, join(out, 'screenshots'), { recursive: true });
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
@@ -20,16 +36,17 @@ if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), joi
 // screenshots/ and dossier.json).
 const caps: DossierCaps = {
   text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 250 * 1024 },
+  screenshots: { max: 4, max_bytes: screenshotByteLimit },
   game_max_files: 993,
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
 };
 try {
-  writeFileSync(
-    join(out, 'dossier.json'),
-    buildDossier(out, caps),
-  );
+  const dossier = buildDossier(out, caps);
+  if (dossier.byteLength > dossierByteLimit) {
+    throw new DossierError(`dossier.json is ${dossier.byteLength} bytes, over the ${dossierByteLimit}-byte limit.`);
+  }
+  writeFileSync(join(out, 'dossier.json'), dossier);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
