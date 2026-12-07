@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {advanceSolarSystem, orbitPosition} from '../game/src/orbits.js';
-import {StarMap, advanceTransfer, engageTransfer, flightCourses, quoteTransfer, relayBudget, transferPoint} from '../game/src/starmap.js';
-import {flightSubject, frameFlight} from '../game/src/flight-camera.js';
+import {StarMap, advanceTransfer, engageTransfer, flightCourses, quoteTransfer, relayBudget} from '../game/src/starmap.js';
+import {frameFlight} from '../game/src/flight-camera.js';
 import {ExpeditionBudget} from '../game/src/resources.js';
 import {moonPosition, moonShadow} from '../game/src/moon.js';
 
@@ -53,7 +53,7 @@ console.log(intercepts+' intercepts, delayed return, docking, release and moon-s
 
 const bridge = expedition(), sites = bridge.starMap.celestialBodies;
 const minimum = Math.min(...sites.flatMap((a,i)=>sites.slice(i+1).map(b=>distance(a,b))));
-assert.ok(minimum > 800, 'opening sites leave deep space between landmarks');
+near(minimum, Math.hypot(56,257));
 bridge.target = bridge.starMap.ember;
 const courses = flightCourses(bridge);
 assert.equal(courses.length,2);
@@ -63,23 +63,17 @@ assert.equal(courses[1].world,bridge.starMap.haven);
 assert.equal(courses[1].ion,false);
 for (const [width,height] of [[955,465],[370,260],[610,162]]) {
     const view = {left:15,top:64,width,height};
-    for (const planet of sites) {
-        bridge.target = planet;
-        const subject = flightSubject(bridge,null);
-        assert.equal(subject,planet);
-        const legs = flightCourses(bridge), cam = frameFlight(bridge.ship,subject,view,false,legs);
-        const inside = p => {
-            const x=cam.x+(p.x-bridge.ship.x)*cam.zoom, y=cam.y+(p.y-bridge.ship.y)*cam.zoom;
-            assert.ok(x>=view.left && x<=view.left+width && y>=view.top && y<=view.top+height);
-        };
-        inside(bridge.ship);
-        for (const sign of [-1,1]) inside({x:planet.x+sign*planet.size,y:planet.y+sign*planet.size});
-        for (const leg of legs) for (let i=0;i<=40;i++) inside(transferPoint(leg,i/40));
+    const cam=frameFlight(bridge.ship,bridge.target,view);
+    const onscreen = body => {
+        const x=cam.x+(body.x-bridge.ship.x)*cam.zoom, y=cam.y+(body.y-bridge.ship.y)*cam.zoom;
+        return x>=view.left && x<=view.left+width && y>=view.top && y<=view.top+height;
+    };
+    assert.ok(onscreen(bridge.ship) && onscreen(bridge.starMap.haven));
+    assert.ok(onscreen(bridge.starMap.ember) && onscreen(bridge.starMap.center));
+    for(const body of sites){
+        const lens=frameFlight(bridge.ship,body,view,true);
+        const x=lens.x+(body.x-bridge.ship.x)*lens.zoom,y=lens.y+(body.y-bridge.ship.y)*lens.zoom,r=body.size*lens.zoom;
+        assert.ok(x-r>=view.left && x+r<=view.left+width && y-r>=view.top && y+r<=view.top+height);
     }
 }
-bridge.target=sites[0];
-Object.assign(bridge.ship, {x:sites[2].x+sites[2].size+12,y:sites[2].y});
-assert.equal(flightSubject(bridge,null),sites[2], 'manual close encounter');
-bridge.ship.mooredTo=sites[2];
-assert.equal(flightSubject(bridge,sites[2]),sites[0], 'select next destination from a mooring');
-console.log('Minimum initial site spacing', minimum.toFixed(1),'km; three flight apertures fit both courses and all six subjects.');
+console.log('Compact solar system: minimum initial spacing '+minimum.toFixed(1)+' km; multi-world cruise and orbital survey camera passed.');

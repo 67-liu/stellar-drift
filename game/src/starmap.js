@@ -5,7 +5,7 @@ import {createRandom, circle, stroke, TAU} from './textures.js';
 export function quoteTransfer(from, world, approach = 'cut', speed = 1, departureIn = 0) {
     const now = orbitPosition(world, departureIn);
     let route = courseTo(from, world, now, approach);
-    const duration = route.fuel ? Math.max(36, Math.ceil(route.length / (6.6 * speed))) : 0;
+    const duration = route.fuel ? Math.max(36, Math.ceil(route.length / (3.5 * speed))) : 0;
     if (duration && world.orbit) {
         route = courseTo(from, world, orbitPosition(world, departureIn + duration), approach);
     }
@@ -42,8 +42,8 @@ function courseTo(from, world, arrival, approach) {
     if (route.ion) route = first;
     route.skirted = !port && route !== first && !route.ion;
     // A screened approach adds a correction burn and one day coasting outside the front.
-    route.fuel = length < 1 ? 0 : world.launchFuel + Math.ceil(route.length / 300) + (route.skirted ? 2 : 0);
-    route.days = length < 1 ? 0 : Math.ceil(route.length / 410) + (route.skirted ? 1 : 0);
+    route.fuel = length < 1 ? 0 : world.launchFuel + Math.ceil(route.length / 150) + (route.skirted ? 2 : 0);
+    route.days = length < 1 ? 0 : Math.ceil(route.length / 175) + (route.skirted ? 1 : 0);
     route.wakeSaving=from.wakeChart&&route.ion&&route.fuel>=4?4:0;
     route.fuel-=route.wakeSaving;
     return route;
@@ -147,7 +147,7 @@ export function generateAsteroidBelt(center) {
     const random = createRandom(3374);
     return Array.from({length: 185}, () => {
         const angle = random() * Math.PI * 2;
-        const radius = 542 + (random() + random() - 1) * 105;
+        const radius = 413 + (random() + random() - 1) * 91;
         return {
             x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius,
             size: 1.5 + 7 * random() ** 2, rotation: random() * 6.28,
@@ -158,19 +158,19 @@ export function generateAsteroidBelt(center) {
 
 export class StarMap {
     constructor() {
-        this.center = {x: -14, y: 736, size: 54, type: 'star'};
+        this.center = {x: 120, y: 515, size:48, type:'star'};
         this.sectorRings = [
-            {radius: 560, label: 'Inner Ring', yield: 1, risk: 'SAFE'},
-            {radius: 1580, label: 'Amber Frontier', yield: 2, risk: 'HAZARD'},
-            {radius: 2700, label: 'Deep Void', yield: 4, risk: 'ANCIENT SIGNAL'}
+            {radius: 280, label: 'Inner Ring', yield: 1, risk: 'SAFE'},
+            {radius: 790, label: 'Amber Frontier', yield: 2, risk: 'HAZARD'},
+            {radius: 1350, label: 'Deep Void', yield: 4, risk: 'ANCIENT SIGNAL'}
         ];
         this.haven = this.site(1, 'Haven Prime', 'terrestrial', 254, 294, 80, '#88c8e2',
             'Ocean colony', 'Sheltered orbit', 'Colony archives', 10,
             'The harbor lights still follow the evacuation code. The port can fill your tanks or triangulate the last convoy.');
-        this.ember = this.site(3, 'Ember Core', 'volcanic', 1238, 648, 95, '#ff814e',
+        this.ember = this.site(3, 'Ember Core', 'volcanic', 746, 471, 95, '#ff814e',
             'Volcanic', 'Ion belt / thermal', 'Colony transponder', 16,
             'A fuel vein and a buried transmitter share one power bus. Divert the next pulse into your tanks or use it to wake the relay.');
-        this.relay = this.site(6, 'Void Relay', 'station', 1746, 2086, 56, '#dba87d',
+        this.relay = this.site(6, 'Void Relay', 'station', 1000, 1190, 56, '#dba87d',
             'Orbital station', 'Debris field', 'Navigation core', 16,
             'The silent array answers with a chart of the evacuation fleet. Bring its flight recorder home to Haven Prime.');
         this.relay.locked = true;
@@ -179,14 +179,14 @@ export class StarMap {
         this.relayPlan = null;
         this.celestialBodies = [
             this.haven,
-            this.site(2, "Titan's Rest", 'gas-giant', 1180, -185, 104, '#dfa577',
+            this.site(2, "Titan's Rest", 'gas-giant', 802, 214, 104, '#dfa577',
                 'Gas giant', 'Shear winds', 'Helium-3', 10,
                 'A refinery buoy rides the upper ammonia belt. Its tanks hold fuel and its transponder carries a deep-space route.'),
             this.ember,
-            this.site(4, 'Crimson Dunes', 'desert', -788, 1216, 74, '#da9773',
+            this.site(4, 'Crimson Dunes', 'desert', -267, 755, 74, '#da9773',
                 'Canyon world', 'Dust storms', 'Relic alloys', 10,
                 'Erosion has uncovered a navigation observatory. Its master clock still ticks beneath the ceramic vault.'),
-            this.site(5, 'Cryo Veil', 'ocean', -1394, -894, 86, '#7bdedb',
+            this.site(5, 'Cryo Veil', 'ocean', -570, -300, 86, '#7bdedb',
                 'Ice world', 'Cryofracture', 'Phase crystals', 14,
                 'Coherent pulses cross the frozen rift. Its crystals can extend the survey array beyond the ice.'),
             this.relay

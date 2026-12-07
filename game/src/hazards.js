@@ -76,7 +76,7 @@ export function updateFlightHazards(g, previous) {
     resolveFleetImpacts(g,previous);
 }
 
-export const ionStorm = {x: 780, y: 490, width: 55, length: 151, angle: .51, damage: 8};
+export const ionStorm = {x: 562, y: 420, width: 32, length: 91, angle: .51, damage: 8};
 const stormCos = Math.cos(ionStorm.angle), stormSin = Math.sin(ionStorm.angle);
 
 export function advanceFlightWeather(g) {

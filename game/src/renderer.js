@@ -1,4 +1,4 @@
-import {flightSubject, frameFlight} from './flight-camera.js';
+import {frameFlight} from './flight-camera.js';
 import {drawIonField} from './ion-field.js';
 import {SurveyFleet} from './ship.js';
 import {projectSector, drawSectorRings, drawAtlasCourse, drawOrbitForecast, flightCourses, drawFlightCourses} from './starmap.js';
@@ -31,33 +31,33 @@ export class Renderer {
 
     drawFlight(g,view,t) {
         const c=this.c, map=g.starMap, scanning=g.scanner.scanning, planning=!scanning && !g.hud.cardOpen;
-        const focus=flightSubject(g,this.encounter);
-        this.encounter=focus===g.target?null:focus;
-        const courses=planning?flightCourses(g):[];
-        const camera=frameFlight(g.ship,focus,view,scanning,focus===g.target?courses:[]), z=camera.zoom;
-        this.subject=focus; this.camera=camera;
+        const focus=g.target, courses=planning?flightCourses(g):[];
+        const camera=frameFlight(g.ship,focus,view,scanning || g.hud.cardOpen), z=camera.zoom;
+        this.camera=camera;
         const plot=p=>({x:camera.x+(p.x-g.ship.x)*z,y:camera.y+(p.y-g.ship.y)*z});
         this.drawGrid(view,g.ship,z);
         const sun=plot(map.center);
-        if(focus===map.center) drawCentralSun(c,sun,map.center.size*z,t);
-        else this.point(sun,Math.min(5,2.7+z), '#efbc87');
-        if(planning)drawIonField(c,plot,z,t,view);
-        this.drawBelt(map.asteroids,plot,z*.93,t);
+        if(planning){
+            for(const ring of map.sectorRings)circle(c,sun.x,sun.y,ring.radius*z,'#99a9c025');
+            drawIonField(c,plot,z,t,view);
+        }
+        this.drawBelt(map.asteroids,plot,z*1.55,t);
+        const reach=map.center.size*z*3.5;
+        if(sun.x+reach>view.left&&sun.x-reach<view.right&&sun.y+reach>view.top&&sun.y-reach<view.bottom)
+            drawCentralSun(c,sun,map.center.size*z,t);
         if(planning)drawFlightCourses(c,courses,plot,map.haven);
-        g.migration.drawBridge(c,g,plot,z,t,view,planning);
         for(const body of map.celestialBodies){
-            const p=plot(body), main=body===focus, r=main?body.size*z:Math.min(4,1.5+z);
-            const extent=r*(body.type==='gas-giant' && main?2.2:1.6);
+            const p=plot(body), r=body.size*z;
+            const extent=r*(body.type==='gas-giant'?2.2:1.55);
             if(p.x+extent<view.left||p.x-extent>view.right||p.y+extent<view.top||p.y-extent>view.bottom)continue;
             this.hits.push({...p,body,r});
-            if(main){
-                bodyArt(c,body,p.x,p.y,r,t);
+            bodyArt(c,body,p.x,p.y,r,t);
+            if(body===focus){
                 if(scanning)scanInterior(c,{...p,r,body},g.scanner);
-                if(body===g.target && planning) sightLimb(c,p,r);
-            } else {
-                this.point(p,r,body.color);
+                if(planning)sightLimb(c,p,r);
             }
         }
+        g.migration.drawBridge(c,g,plot,z,t,view,planning);
         if(planning)drawReconProbe(c,g.probes,plot,t,g.ship);
         c.save(); c.translate(camera.x,camera.y); c.scale(z,z); c.translate(-g.ship.x,-g.ship.y);
         this.fleet.draw(c,g,g.ship,{...g.target,r:g.target.size},p=>p,scanCone);
@@ -74,9 +74,9 @@ export class Renderer {
         drawSectorRings(c,center,radius); drawAtlasCourse(c,g,project);
         this.point(center,3.5*unit,'#f4ca96');
         for(const body of map.celestialBodies){
-            const p=project(body), active=body===selected, r=(active?16:4.2)*unit;
-            if(active){bodyArt(c,body,p.x,p.y,r,t); lock(c,p.x,p.y,r,t);}
-            else {this.point(p,r,body.locked?'#9387a9':body.color); circle(c,p.x,p.y,r+2.2,body.color+'75');}
+            const p=project(body), active=body===selected, r=(active?17:body.type==='station'?9:Math.max(10,body.size*.15))*unit;
+            bodyArt(c,body,p.x,p.y,r,t);
+            if(active)lock(c,p.x,p.y,r,t);
             this.hits.push({...p,r,body});
         }
         if(g.running)this.hits.push(...drawOrbitForecast(c,map,project,selected,unit));
@@ -98,9 +98,9 @@ export class Renderer {
         const {c,w,h}=this;
         c.fillStyle='#080d19';c.fillRect(0,0,w,h);
         const px=Math.sin(g.ship.x*.00035),py=Math.sin(g.ship.y*.00032);
-        c.save();c.globalCompositeOperation='screen';c.globalAlpha=g.mapOpen?.21:.55;
+        c.save();c.globalCompositeOperation='screen';c.globalAlpha=g.mapOpen?.26:.88;
         c.drawImage(this.art.nebula,-w*(.055+.034*px),-h*(.06+.029*py),w*1.13,h*1.13);
-        c.globalAlpha=g.mapOpen?.45:.78;
+        c.globalAlpha=g.mapOpen?.50:.94;
         const sx=((g.ship.x*.023%70)+70)%70,sy=((g.ship.y*.023%60)+60)%60;
         c.drawImage(this.art.stars,-sx,-sy,w+70,h+60);c.restore();
     }
@@ -169,7 +169,7 @@ function star(c,x,y,r,tint){
 }
 function spaceDust(){
     const atlas=surface(1450,890), c=atlas.getContext('2d'),rng=createRandom(9231);
-    for(let i=0;i<1190;i++){
+    for(let i=0;i<2080;i++){
         const x=rng()*atlas.width,y=rng()*atlas.height,r=rng();
         if(i%161===0)star(c,x,y,2+4*r,i%2?'#ffd9ae':'#b6dbff');
         else{c.fillStyle=i%4?'#c8d8e5':'#efbc9a';c.globalAlpha=.18+r*.56;c.fillRect(x,y,.5+r, .5+r)}

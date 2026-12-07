@@ -174,9 +174,7 @@ export function surveyOrbit(g) {
 export function advanceOrbitalScan(g) {
     const body = g.scanner.target, orbit = g.scanOrbit, ship = g.ship;
     const arc = (g.scanner.ticks + 1) * .0032;
-    const sweep = Math.min(1,(g.scanner.progress + g.reactor.scan * (g.scanner.locked ? 2 : 1)) / g.scanner.scanDuration);
-    // Back out for the three-ship baseline, then close the orbit as the instruments finish.
-    const radius = orbit.radius + 108 * Math.sin(Math.PI * sweep) ** 2;
+    const radius = orbit.radius / (1 + .045 * Math.sin(arc));
     const angle = orbit.bearing - arc;
     const x = body.x + radius * Math.cos(angle), y = body.y + radius * Math.sin(angle);
     ship.vx = x - ship.x; ship.vy = y - ship.y;
@@ -224,7 +222,7 @@ export function scanCone(c,s,b,r,p,t){
 }
 
 export function detectEmberCarrier(g) {
-    if (!g.emberSignal && surfaceRange(g.ship, g.starMap.ember) <= 810) {
+    if (!g.emberSignal && surfaceRange(g.ship, g.starMap.ember) <= 310) {
         g.emberSignal = true;
         g.log('Ember carrier resolved · 3x archive.');
     }

@@ -7,7 +7,7 @@ export const wakeBands = [
 
 export function newMigration() {
     return {phase:'sighted',band:0,fold:0,tick:0,clock:0,y:.55,aim:.55,speed:0,held:0,
-        gathered:0,filed:0,mirror:false,trail:[],pulse:0,notice:'',open:false};
+        gathered:0,filed:0,mirror:false,trail:[],pulse:0,notice:''};
 }
 
 export function wakeGap(run) {
@@ -24,7 +24,14 @@ export function enterWakeBand(run) {
 }
 
 export function steerWake(run, aim) {
-    if(run.phase==='riding')run.aim=Math.max(.12,Math.min(.87,aim));
+    run.aim=Math.max(.12,Math.min(.87,aim));
+}
+
+export function advanceWakeHelm(run) {
+    if(run.held)steerWake(run,run.aim+run.held*.011);
+    const old=run.y;
+    run.y+=(run.aim-run.y)*.105;run.speed=run.y-old;
+    if(run.clock%3===0){run.trail.push(run.y);if(run.trail.length>25)run.trail.shift();}
 }
 
 export function advanceWake(g) {
@@ -33,10 +40,7 @@ export function advanceWake(g) {
     run.pulse-=Math.sign(run.pulse);
     if(run.phase!=='riding')return;
     const band=wakeBands[run.band];
-    if(run.held)steerWake(run,run.aim+run.held*.011);
-    const old=run.y;
-    run.y+=(run.aim-run.y)*.105;run.speed=run.y-old;
-    if(run.tick%3===0){run.trail.push(run.y);if(run.trail.length>25)run.trail.shift();}
+    advanceWakeHelm(run);
     run.tick++;
     if(run.tick===Math.round(band.travel*.48))g.audio.playMigrationCall(run.band,run.fold);
     if(run.tick!==band.travel)return;

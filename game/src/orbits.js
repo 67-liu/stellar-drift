@@ -11,7 +11,7 @@ export function bindSolarOrbits(map) {
         const x = body.x - map.center.x, y = body.y - map.center.y;
         const radius = Math.hypot(x, y);
         // Compressed expedition time, with Kepler's period/radius relationship.
-        const period = 480 * (radius / 516.9) ** 1.5;
+        const period = 480 * (radius / 258.45) ** 1.5;
         body.orbit = {center: map.center, x, y, rate: 2 * Math.PI / (60 * period), tick: 0, vx: 0, vy: 0};
     }
 }

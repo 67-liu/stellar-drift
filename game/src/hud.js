@@ -294,11 +294,11 @@ export function bindFlightControls(g, canvas) {
     canvas.addEventListener('pointerleave', () => { g.pointer = g.hover = null; g.repaint = true; });
     canvas.addEventListener('pointerdown', e => {
         if (!canPick()) return;
+        if (g.migration.hit(e.clientX,e.clientY)) { lastPick=null; g.migration.show(g); return; }
         // The first tap may reframe the destination before the second tap arrives.
         const body = sameTap(e) ? lastPick.body : g.renderer.pick(e.clientX, e.clientY);
         lastPick = body ? {body,x:e.clientX,y:e.clientY,time:e.timeStamp,atlas:g.mapOpen} : null;
         if (body) { g.target=body; g.display(); }
-        else if(g.migration.hit(e.clientX,e.clientY))g.migration.show(g);
     });
     canvas.addEventListener('dblclick', e => {
         if (!canPick()) return;

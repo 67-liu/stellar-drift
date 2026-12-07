@@ -25,7 +25,7 @@
   <div class="flight-dock">
     <section id="mission-log" class="glass"><div class="panel-label"><i></i> SHIP'S LOG</div><div id="log-content" role="log"></div></section>
     <nav id="signal-controls" aria-label="Expedition signals"><button id="echo-open"><canvas id="echo-preview" width="160" height="77" aria-hidden="true"></canvas><span><strong id="echo-open-title">Inspect the light echo</strong><small id="echo-open-note">Two contacts · one rescue probe</small></span></button>
-      <button id="wake-call" hidden title="Follow the living migration [G]">Follow the sailwhale ↗</button></nav>
+      <button id="wake-call" hidden title="Inspect the spacetime rift [G]">Inspect spacetime rift ↗</button></nav>
     <div id="sector-key" aria-label="Risk and yield by sector" hidden></div>
     <div id="radar-system"><canvas id="radarCanvas" width="156" height="156"></canvas><span>PROXIMITY RADAR</span></div>
   </div>
@@ -113,13 +113,13 @@
   </section></div>
 </dialog>
 <dialog id="wake-view" aria-labelledby="wake-title">
-  <header><div><small>HAVEN UPPER ATMOSPHERE</small><h2 id="wake-title">Sailwhale migration</h2></div><button id="wake-close" autofocus>Return to bridge ↗</button></header>
-  <div class="wake-window"><canvas id="wake-scene" width="1120" height="530" aria-label="Flight through the sailwhale's wake. Steer vertically by pointing on the scene or by pressing Up and Down."></canvas>
+  <header><div><small id="rift-location">NORMAL SPACE / ANOMALY</small><h2 id="wake-title">Spacetime rift</h2></div><button id="wake-close" autofocus>Stay in space</button></header>
+  <div class="wake-window"><canvas id="wake-scene" width="1120" height="530" aria-label="The fleet faces a luminous spacetime rift."></canvas>
     <div class="wake-reading"><b id="wake-status"></b><output id="wake-count"></output></div>
   </div>
   <div class="wake-order"><div><p id="wake-guide"></p><small id="wake-risk" hidden></small></div>
     <div class="wake-commands"><div id="wake-helm" hidden><button data-lift="-1" aria-label="Climb">↑ Climb</button><button data-lift="1" aria-label="Dive">↓ Dive</button></div>
-    <button id="wake-file" hidden>File sample</button><button id="wake-next">Ride the first current</button></div>
+    <button id="wake-file" hidden>File sample</button><button id="wake-next">Enter rift</button></div>
   </div>
 </dialog>
 <script type="module" src="game.js"></script>

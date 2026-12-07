@@ -29,7 +29,7 @@ export function drawSailwhale(c,x,y,width,time) {
     c.restore();
 }
 
-export function drawWakeScene(c,run,mode,sun) {
+export function drawWakeScene(c,run,mode,sun,returning=false) {
     const time=run.clock/60, band=wakeBands[run.band], riding=run.phase==='riding';
     c.clearRect(0,0,stageW,stageH);
     if(sky){
@@ -59,7 +59,7 @@ export function drawWakeScene(c,run,mode,sun) {
         c.fillRect(x,y,i%5?1.5:3,1.4);
     }
     c.restore();
-    drawSailwhale(c,810,whaleY,586,time);
+    drawSailwhale(c,returning?890:810,whaleY,returning?420:586,time);
     if(riding)drawFront(c,xFront,gy,band.width*stageH,time,run.band);
     c.save();const plume=c.createLinearGradient(shipX-178,0,shipX-25,0);
     plume.addColorStop(0,'#8ce3d900');plume.addColorStop(1,'#c4fff0b8');
