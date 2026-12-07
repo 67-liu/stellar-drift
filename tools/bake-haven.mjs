@@ -1,6 +1,7 @@
-// Rebuild the local spherical color and night-light map without any dependencies.
+// Bake rotating survey surfaces, Haven's independent clouds and Ember's night-side fissures.
 import {writeFileSync} from 'node:fs';
 import {deflateSync} from 'node:zlib';
+import {bakeSurveySurfaces} from '../game/src/textures.js';
 
 const width = 1024, height = 512;
 const table = Uint8Array.from({length:256}, (_, i) => i);
@@ -29,6 +30,7 @@ function fbm(x,y,z,octaves) {
     return sum/n;
 }
 const stride=1+width*4, pixels=Buffer.alloc(stride*height);
+const weather=Buffer.alloc((width+1)*height);
 for (let row=0;row<height;row++){
     const lat=(.5-row/(height-1))*Math.PI,ny=Math.sin(lat),q=Math.cos(lat);
     for (let col=0;col<width;col++){
@@ -62,10 +64,9 @@ for (let row=0;row<height;row++){
             const rad=Math.hypot(stormX,stormY), arm=.5+.5*Math.cos(Math.atan2(stormY,stormX)*3+rad*39-4*finer);
             clouds=Math.max(clouds,clamp((.39-rad)*5)*clamp((rad-.03)*20)*arm*.86);
         }
-        const shade=232+finer*50;
-        r=mix(r,shade,clouds);g=mix(g,shade+4,clouds);b=mix(b,shade+8,clouds);
+        weather[row*(width+1)+1+col]=Math.round(255*clamp(clouds*(1+finer*.32)));
         const coastal=land>0 && land<.045 && Math.abs(ny)<.84;
-        const lights=coastal && random()>.77 ? Math.floor(45*(1-clouds)*random()) : 0;
+        const lights=coastal && random()>.77 ? Math.floor(45*random()) : 0;
         const i=row*stride+1+4*col;
         pixels[i]=Math.round(clamp(r/255)*255);pixels[i+1]=Math.round(clamp(g/255)*255);
         pixels[i+2]=Math.round(clamp(b/255)*255);pixels[i+3]=255-lights;
@@ -78,6 +79,36 @@ function chunk(name,bytes){
     const out=Buffer.alloc(bytes.length+12);out.writeUInt32BE(bytes.length);type.copy(out,4);bytes.copy(out,8);
     out.writeUInt32BE((crc^0xffffffff)>>>0,8+bytes.length);return out;
 }
-const header=Buffer.alloc(13);header.writeUInt32BE(width);header.writeUInt32BE(height,4);header[8]=8;header[9]=6;
-const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(pixels,{level:9})),chunk('IEND',Buffer.alloc(0))]);
-writeFileSync(new URL('../game/art/haven-surface.png',import.meta.url),png);
+function writeMap(name,colorType,data,w=width,h=height) {
+    const header=Buffer.alloc(13);header.writeUInt32BE(w);header.writeUInt32BE(h,4);
+    header[8]=8;header[9]=colorType;
+    const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(data,{level:9})),chunk('IEND',Buffer.alloc(0))]);
+    writeFileSync(new URL('../game/art/'+name,import.meta.url),png);
+}
+writeMap('haven-surface.png',6,pixels);
+writeMap('haven-weather.png',0,weather);
+const {quadrants,thermal}=bakeSurveySurfaces(width,height);
+// Blend both sides of the wrap in map coordinates, including the separate lava emission.
+function joinMeridian(pixels, channels) {
+    for(let row=0;row<height;row++) for(let x=0;x<24;x++) {
+        const left=(row*width+x)*channels, right=(row*width+width-1-x)*channels;
+        const mix=.5*(1-x/24)**2;
+        for(let c=0;c<channels;c++) {
+            const delta=mix*(pixels[right+c]-pixels[left+c]);
+            pixels[left+c]=Math.round(pixels[left+c]+delta);
+            pixels[right+c]=Math.round(pixels[right+c]-delta);
+        }
+    }
+}
+for(const plane of quadrants)joinMeridian(plane,4);
+joinMeridian(thermal,1);
+const atlasStride=width*8+1, atlas=Buffer.alloc(atlasStride*height*2);
+for (const [i,plane] of quadrants.entries()) {
+    const x=(i%2)*width*4, y=(i>>1)*height;
+    for(let row=0;row<height;row++)
+        atlas.set(plane.subarray(row*width*4,(row+1)*width*4),(y+row)*atlasStride+1+x);
+}
+const glow=Buffer.alloc((width+1)*height);
+for(let row=0;row<height;row++)glow.set(thermal.subarray(row*width,(row+1)*width),row*(width+1)+1);
+writeMap('survey-surfaces.png',6,atlas,width*2,height*2);
+writeMap('ember-heat.png',0,glow);

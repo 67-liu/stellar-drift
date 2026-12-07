@@ -9,7 +9,7 @@ import {drawSurveyPlate, surveyContact} from './specimens.js';
 
 export function renderReturnMargin(g, viaRelay) {
     const r = g.resources;
-    const reserve = viaRelay ? relayBudget(g) : quoteTransfer(g.ship,g.starMap.haven,g.approach);
+    const reserve = viaRelay ? relayBudget(g) : quoteTransfer(g.ship,g.starMap.haven,g.approach,g.reactor.speed);
     const fuelLeft = Math.floor(r.fuel) - reserve.fuel, daysLeft = r.cycle - reserve.days;
     byId('return-leg').textContent = viaRelay ? 'AFTER BURNS  /  RELAY → HAVEN' : 'AFTER BURN  /  DIRECT TO HAVEN';
     byId('return-margin').textContent = 'RETURN MARGIN: '+signed(fuelLeft)+' FUEL · '+daysLeft+'d LEFT';
@@ -102,7 +102,7 @@ export class HUD {
         if(view==='flight')g.echoView.refreshBridge(g);
         if(view==='flight' && !g.transfer && !g.starMap.ember.discovered && g.echo.phase==='ready')
             objective.textContent='Kestrel Quay went dark. Two contacts remain.';
-        const route = g.transfer ?? quoteTransfer(ship,b,g.approach), distance = surfaceRange(ship,b);
+        const route = g.transfer ?? quoteTransfer(ship,b,g.approach,g.reactor.speed), distance = surfaceRange(ship,b);
         byId('target-id').textContent = 'T-'+pad(b.id); byId('target-name').textContent = b.name;
         byId('target-type').textContent = b.classification;
         byId('target-hazard').textContent = route.ion ? 'Ion front · −8% hull' : route.skirted ? 'Clears the ion front' : b.hazard;
@@ -164,8 +164,8 @@ export class HUD {
     approaches(g, view) {
         const group = byId('approach-options');
         const direct = (view === 'flight' || view === 'atlas') && !g.transfer && !g.target.locked
-            ? quoteTransfer(g.ship, g.target) : null;
-        const skirt = direct?.ion ? quoteTransfer(g.ship, g.target, 'skirt') : null;
+            ? quoteTransfer(g.ship, g.target, 'cut', g.reactor.speed) : null;
+        const skirt = direct?.ion ? quoteTransfer(g.ship, g.target, 'skirt', g.reactor.speed) : null;
         group.classList.toggle('hidden', !skirt?.skirted);
         if (!skirt?.skirted) return;
         for (const button of group.querySelectorAll('button')) {
@@ -286,8 +286,16 @@ export function bindFlightControls(g, canvas) {
         }));
     }
     byId('relaunch').addEventListener('click', () => location.reload());
+    byId('orbit-time').addEventListener('input', e => {
+        const seconds = Number(e.target.value);
+        g.starMap.forecastSeconds = seconds;
+        byId('orbit-offset').textContent = seconds ? '+' + seconds + ' s' : 'Now';
+        e.target.setAttribute('aria-valuetext',seconds ? seconds+' seconds ahead' : 'Current positions');
+        g.repaint = true;
+    });
     document.addEventListener('keydown', e => {
         if (g.echo.open || g.landing.open || g.migration.open) return;
+        if (e.target.id==='orbit-time' && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.code)) return;
         if(e.code==='KeyG'&&!e.repeat){g.migration.show(g);return;}
         if (g.hud.cardOpen && e.code === 'Space' && e.target.closest?.('button')) return;
         if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();

@@ -1,4 +1,6 @@
-import {drawHavenGlobe} from './haven-globe.js';
+import {drawPlanetGlobe} from './planet-globes.js';
+import {solarBearing, sunPlanar, sunDepth} from './orbits.js';
+import {moonPosition, drawMoon, drawMoonShadow} from './moon.js';
 
 // Deterministic, CPU-generated materials. All samples and all caches stay local.
 
@@ -31,7 +33,10 @@ export function surface(w, h = w) {
     return canvas;
 }
 
+let noiseReady = false;
 function buildNoise() {
+    if (noiseReady) return;
+    noiseReady = true;
     const sum = new Float32Array(F.length);
     for (let cells = 4, amplitude = 0.48; cells <= N; cells *= 2, amplitude *= 0.54) {
         const grid = Float32Array.from({length: cells * cells}, () => rng());
@@ -70,37 +75,64 @@ function put(data, i, r, g, b, a) {
 function makePlanets() {
     const maps = Array.from({length:6}, () => surface(N));
     const images = maps.map(canvas => canvas.getContext('2d').createImageData(N,N));
-    const [sea, lava, dunes, gas, ice, cloud] = images.map(im => im.data);
-    for (let y = 0; y < N; y++) {
-        const ny = (y-127.5)/127.5, lat = Math.asin(ny)*84;
-        for (let x = 0; x < N; x++) {
-            const nx = (x-127.5)/127.5, rr = nx*nx + ny*ny;
-            if (rr >= 1) continue;
-            const nz = Math.sqrt(1-rr), lon = Math.atan2(nx,nz)*75;
-            const u = lon+121, v = lat+127, i = (y*N+x)*4;
+    paintSurveyPlanes(images.map(im=>im.data),N,N,true);
+    images.forEach((im,i)=>maps[i].getContext('2d').putImageData(im,0,0));
+    return maps;
+}
+
+export function bakeSurveySurfaces(width,height) {
+    buildNoise();
+    const planes = Array.from({length:6},()=>new Uint8ClampedArray(width*height*4));
+    const thermal = new Uint8Array(width*height);
+    paintSurveyPlanes(planes,width,height,false,thermal);
+    return {quadrants:[planes[3],planes[1],planes[2],planes[4]],thermal};
+}
+
+function smoothNoise(x,y) {
+    const ix=Math.floor(x), iy=Math.floor(y), fx=x-ix, fy=y-iy;
+    const a=F[((iy&255)<<8)+(ix&255)], b=F[((iy&255)<<8)+((ix+1)&255)];
+    const c=F[(((iy+1)&255)<<8)+(ix&255)], d=F[(((iy+1)&255)<<8)+((ix+1)&255)];
+    return ((a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy)/255;
+}
+
+// A globe for the original sprite bank and the unlit rotating maps share this material recipe.
+function paintSurveyPlanes(planes, width, height, globe, thermal) {
+    const [sea,lava,dunes,gas,ice,cloud] = planes;
+    const sample = globe ? noise : smoothNoise;
+    for (let y=0; y<height; y++) {
+        const ny=globe ? y*2/(height-1)-1 : (y+.5)*2/height-1;
+        const lat=(globe ? Math.asin(ny) : ny*Math.PI/2)*84;
+        for (let x=0; x<width; x++) {
+            const nx=globe ? x*2/(width-1)-1 : (x+.5)*2/width-1, rr=nx*nx+ny*ny;
+            if (globe && rr>=1) continue;
+            const nz=globe?Math.sqrt(1-rr):1;
+            const lon=(globe ? Math.atan2(nx,nz) : nx*Math.PI)*75;
+            const u = lon+121, v = lat+127, i = (y*width+x)*4;
             const light = -0.67*nx - 0.48*ny + .565*nz;
-            const sun = Math.max(0,light), shade = .092 + .95*sun;
-            const rim = (1-nz)**3 * (.16+.84*sun);
-            const alpha = Math.min(255,(1-rr)*16200);
-            const broad = noise(u,v), fine = noise(u*4.3,v*4.3);
-            const warp = noise(u*1.7+48,v*1.6+93);
-            const terrain = noise(u*1.3+warp*32,v*1.7+fine*9);
+            const sun = globe ? Math.max(0,light) : 1, shade = globe ? .092 + .95*sun : 1;
+            const rim = globe ? (1-nz)**3 * (.16+.84*sun) : 0;
+            const alpha = globe ? Math.min(255,(1-rr)*16200) : 255;
+            const broad = sample(u,v), fine = sample(u*4.3,v*4.3);
+            const warp = sample(u*1.7+48,v*1.6+93);
+            const terrain = sample(u*1.3+warp*32,v*1.7+fine*9);
             const land = terrain > .446;
-            const spec = Math.max(0, -.38*nx-.27*ny+.883*nz)**30 * (land ? 0 : 190);
+            const spec = globe ? Math.max(0, -.38*nx-.27*ny+.883*nz)**30 * (land ? 0 : 190) : 0;
             const coast = land ? Math.max(0,1-(terrain-.446)*22) : 0;
             put(sea,i, (land?43+114*fine+53*coast:9)*shade+spec+48*rim,
                 (land?63+92*terrain+28*coast:42+terrain*95)*shade+spec+138*rim,
                 (land?35+47*fine:83+terrain*117)*shade+spec+235*rim,alpha);
             const cloudPhase = lat*.061 + lon*.029 + broad*5;
-            const cloudCover = clamp((noise(u*1.3+28*Math.sin(cloudPhase),v*2.6+25*warp)-.47)*4);
+            const cloudCover = clamp((sample(u*1.3+28*Math.sin(cloudPhase),v*2.6+25*warp)-.47)*4);
             put(cloud,i,209,230,237,alpha*cloudCover*(.13+.78*sun));
-            const ridge = Math.abs(noise(u*1.8+23*warp,v*1.8+14*fine)-.48);
-            const hair = Math.abs(noise(u*4.1+12*warp,v*3.6)-.52);
+            const ridge = Math.abs(sample(u*1.8+23*warp,v*1.8+14*fine)-.48);
+            const hair = Math.abs(sample(u*4.1+12*warp,v*3.6)-.52);
             const fire = clamp(1-ridge*12)**2, seam = clamp(1-hair*32)*.4;
             const ember = Math.max(fire,seam*(.5+broad));
             const rock = (24+85*fine+38*terrain)*shade;
-            put(lava,i,rock*1.1+335*ember+70*rim,rock*.77+186*ember**2+26*rim,
-                rock*.76+84*ember**4+13*rim,alpha);
+            if(thermal)thermal[i/4]=Math.round(255*ember);
+            const glow = globe ? ember : 0;
+            put(lava,i,rock*1.1+335*glow+70*rim,rock*.77+186*glow**2+26*rim,
+                rock*.76+84*glow**4+13*rim,alpha);
             const ridgeLayer = Math.sin(lat*.99+17*broad+fine*1.4)*.5+.5;
             const sediment = (.51+.28*fine+.21*ridgeLayer)*shade;
             const pit = craterRelief[address(u*1.3,v*1.4)]*(.4+sun);
@@ -114,7 +146,7 @@ function makePlanets() {
             const pearl = clamp(.09+.72*band+.22*silk+.19*(fine-.5));
             put(gas,i,(145+107*pearl)*shade+85*rim,(78+153*pearl)*shade+74*rim,
                 (55+153*pearl)*shade+75*rim,alpha);
-            const fault = Math.abs(noise(u*2+warp*19,v*2.8)-.51);
+            const fault = Math.abs(sample(u*2+warp*19,v*2.8)-.51);
             const frost = Math.max(0,1-20*fault)**2;
             const facet = Math.floor(terrain*8)/8;
             put(ice,i,(45+153*facet)*shade+106*frost+66*rim,
@@ -122,8 +154,6 @@ function makePlanets() {
                 (170+80*facet)*shade+166*frost+185*rim,alpha);
         }
     }
-    images.forEach((im,i)=>maps[i].getContext('2d').putImageData(im,0,0));
-    return maps;
 }
 
 function makeNebula() {
@@ -187,11 +217,18 @@ export function bodyArt(c,body,x,y,r,time=0) {
     const maps=getTextures(); c.save(); c.translate(x,y);
     if(body.type==='station') station(c,r,time);
     else {
-        if(body.type==='gas-giant'){rings??=ringSprites();drawRing(c,rings[0],r)}
+        const giant=body.type==='gas-giant', bearing=solarBearing(body);
+        const moon=giant ? moonPosition(time) : null;
+        if(giant){
+            if(moon.z<0)drawMoon(c,moon,r,bearing);
+            const key=Math.round(bearing*12);
+            if(ringBearing!==key){rings=ringSprites(key/12);ringBearing=key;}
+            drawRing(c,rings[0],r);
+        }
         const halo=c.createRadialGradient(0,0,r*.86,0,0,r*1.19);
         halo.addColorStop(0,body.color+'36'); halo.addColorStop(1,body.color+'00');
         c.fillStyle=halo;c.fillRect(-1.2*r,-1.2*r,2.4*r,2.4*r);
-        if(body.type!=='terrestrial' || !drawHavenGlobe(c,0,0,r)) {
+        if(!drawPlanetGlobe(c,body,0,0,r,time)) {
             c.drawImage(maps[body.type],-r,-r,2*r,2*r);
             if(body.type==='terrestrial'){
                 c.save();c.rotate(time*.017);c.drawImage(maps.clouds,-r,-r,2*r,2*r);c.restore();
@@ -205,7 +242,11 @@ export function bodyArt(c,body,x,y,r,time=0) {
             }
             c.restore();
         }
-        if(body.type==='gas-giant')drawRing(c,rings[1],r);
+        if(giant){
+            drawMoonShadow(c,moon,r,bearing);
+            drawRing(c,rings[1],r);
+            if(moon.z>=0)drawMoon(c,moon,r,bearing);
+        }
     }
     c.restore();
 }
@@ -220,8 +261,9 @@ function line(c,x,y,u,v,color,width=1) {
     c.beginPath(); c.moveTo(x,y); c.lineTo(u,v);
     c.strokeStyle=color; c.lineWidth=width; c.stroke();
 }
-function ringSprites() {
+function ringSprites(bearing=-2.52) {
     const back=surface(448,180), front=surface(448,180);
+    const lx=sunPlanar*Math.cos(bearing+.31),ly=sunPlanar*Math.sin(bearing+.31);
     for(const [layer,near] of [[back,false],[front,true]]) {
         const c=layer.getContext('2d'), image=c.createImageData(448,180);
         for(let y=0;y<180;y++) for(let x=0;x<448;x++) {
@@ -230,8 +272,8 @@ function ringSprites() {
             const z=py/.34, radius=Math.hypot(px,z);
             if(radius<1.18 || radius>2.09) continue;
             // Ring-plane point and the ray toward the star, in view space.
-            const pz=z*.94, t=-(-.55*px-.65*py+.525*pz);
-            const shadow=t>0 && (px-.55*t)**2+(py-.65*t)**2+(pz+.525*t)**2<1;
+            const pz=z*Math.sqrt(1-.34**2), t=-(lx*px+ly*py+sunDepth*pz);
+            const shadow=t>0 && (px+lx*t)**2+(py+ly*t)**2+(pz+sunDepth*t)**2<1;
             const grain=.58+.21*Math.sin(radius*131)+.13*Math.cos(radius*287)+.08*Math.sin(radius*87);
             const gap=radius>1.73 && radius<1.80 ? .13 : radius<1.37 ? .37:1;
             const light=shadow?.22:1, i=(y*448+x)*4;
@@ -244,7 +286,7 @@ function ringSprites() {
     }
     return [back,front];
 }
-let rings;
+let rings, ringBearing;
 function drawRing(c,layer,r) {
     c.save(); c.rotate(-.31);
     c.drawImage(layer,-2.24*r,-.9*r,4.48*r,1.8*r); c.restore();

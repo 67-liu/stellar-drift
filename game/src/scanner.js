@@ -184,6 +184,8 @@ export function advanceOrbitalScan(g) {
     ship.turn = Math.abs(yaw) > .025 ? Math.sign(yaw) : 0;
     if (g.shipTrail.length) g.shipTrail.shift();
     if (!g.scanner.update(g.reactor.scan).complete) return;
+    ship.mooredTo = body.orbit ? body : null;
+    ship.vx = ship.vy = 0;
 
     const r = g.resources;
     r.spend(0, g.scanner.locked ? 0 : 1);

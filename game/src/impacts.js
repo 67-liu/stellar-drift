@@ -11,17 +11,19 @@ export function resolveFleetImpacts(g, previous) {
         let first=null;
         for(const offset of slot===0?flagshipKeel:escortKeel) {
             const start=alongHull(from,offset),end=alongHull(to,offset);
-            if(Math.hypot(end.x-start.x,end.y-start.y)<.02)continue;
+            const movingHull=Math.hypot(end.x-start.x,end.y-start.y)>=.02;
             function test(body,planet) {
-                const t=sweepTime(start,end,body,body.size+shield);
-                if(t!==null && (!first || t<first.t))first={body,planet,t,start,end};
+                // Sweep in the planet's current frame so its own drift is included.
+                const relativeStart=planet&&body.orbit ? {x:start.x+body.orbit.vx,y:start.y+body.orbit.vy} : start;
+                const t=sweepTime(relativeStart,end,body,body.size+shield);
+                if(t!==null && (!first || t<first.t))first={body,planet,t,start:relativeStart,end};
             }
             for(const body of g.starMap.celestialBodies){
                 // The plotted approach and the scan orbit pass above their target's surface.
                 if(body.type==='station'||body===previous.orbitTarget)continue;
                 test(body,true);
             }
-            for(const rock of g.starMap.asteroids)test(rock,false);
+            if(movingHull)for(const rock of g.starMap.asteroids)test(rock,false);
         }
         if(!first)continue;
         const {body,planet,t,start,end}=first;
@@ -32,7 +34,7 @@ export function resolveFleetImpacts(g, previous) {
         if(planet && !slot && !previous.assisted){
             g.ship.x=body.x+nx*(body.size+shield+.2)-(end.x-to.x);
             g.ship.y=body.y+ny*(body.size+shield+.2)-(end.y-to.y);
-            const velocity=g.ship.vx*nx+g.ship.vy*ny;
+            const velocity=(g.ship.vx-(body.orbit?.vx??0))*nx+(g.ship.vy-(body.orbit?.vy??0))*ny;
             // A rotating bow can strike even when the center of mass is stationary.
             const impulse=Math.max(0,.48*speed-velocity);
             g.ship.vx+=impulse*nx;g.ship.vy+=impulse*ny;

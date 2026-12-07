@@ -18,7 +18,10 @@
 <button id="wake-call" hidden title="Follow the living migration [G]">Follow the sailwhale ↗</button>
 <main id="flight-region">
   <div class="scene-title"><span id="mode-label">FLIGHT DECK</span><h1 id="sector-title">Amber Frontier</h1><p id="flight-objective"></p>
-    <button id="echo-open"><canvas id="echo-preview" width="160" height="77" aria-hidden="true"></canvas><span><strong id="echo-open-title">Inspect the light echo</strong><small id="echo-open-note">Two contacts · one rescue probe</small></span></button></div>
+    <button id="echo-open"><canvas id="echo-preview" width="160" height="77" aria-hidden="true"></canvas><span><strong id="echo-open-title">Inspect the light echo</strong><small id="echo-open-note">Two contacts · one rescue probe</small></span></button>
+    <label id="orbit-forecast" for="orbit-time">Orbit forecast <output id="orbit-offset" for="orbit-time">Now</output>
+      <input id="orbit-time" type="range" min="0" max="120" step="5" value="0" aria-valuetext="Current positions">
+    </label></div>
   <section id="mission-log" class="glass"><div class="panel-label"><i></i> SHIP'S LOG</div><div id="log-content" role="log"></div></section>
   <section id="relay-budget" class="glass hidden" aria-label="Void Relay return budget">
     <div class="panel-label"><i></i><b id="budget-label">RELAY KEY / ROUTE OPEN</b></div>

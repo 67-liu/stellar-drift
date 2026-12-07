@@ -9,7 +9,7 @@ export function locateSalvageSites(map) {
         return {x: near.x + 8, y: near.y + 4, cargo: 'fuel', recovered: false};
     });
     for (const world of map.celestialBodies.filter(b => b.type === 'ocean' || b.type === 'desert' || b.type === 'gas-giant')) {
-        sites.push({x: world.x - world.size - 70, y: world.y + 64, cargo: 'data', recovered: false});
+        sites.push({get x() {return world.x - world.size - 70;}, get y() {return world.y + 64;}, cargo: 'data', recovered: false});
     }
     return sites;
 }
@@ -38,6 +38,8 @@ export class ReconProbes {
         if (!p) return;
         if (p.rescue) return advanceRescueProbe(g,p);
         if (p.phase === 'extracting') {
+            p.x = p.target.x - 58;
+            p.y = p.target.y - 27;
             p.ticks++;
             if (p.ticks === 18) {
                 p.target.recovered = true;

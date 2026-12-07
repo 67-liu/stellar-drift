@@ -2,7 +2,7 @@ import {drawCentralSun} from './sun.js';
 import {drawFleetImpacts} from './impacts.js';
 import {SurveyFleet} from './ship.js';
 import {bodyArt, polygon, TAU, circle, stroke, text, lock, surface, getNebula, createRandom} from './textures.js';
-import {projectSector, drawSectorRings, labelSectorYields, drawAtlasCourse, drawTransferCorridors, drawRouteCaption} from './starmap.js';
+import {projectSector, drawSectorRings, labelSectorYields, drawAtlasCourse, drawOrbitForecast, drawTransferCorridors, drawRouteCaption} from './starmap.js';
 import {drawIonStorm, labelIonStorm} from './hazards.js';
 import {drawReconProbe} from './probes.js';
 import {scanCone, drawResonanceReadout} from './scanner.js';
@@ -74,6 +74,8 @@ export class Renderer {
             this.labelSite(p,target,atlas,room,origin);
         }
         if (atlas) {
+            if (g.running) this.hits = [...items, ...drawOrbitForecast(c,map,project,g.target,scale)];
+            if (g.pointer && map.forecastSeconds) this.canvas.style.cursor=this.pick(g.pointer.x,g.pointer.y)?'pointer':'';
             labelSectorYields(c,origin,radius,map.sectorRings);
             const p=project(g.ship);
             polygon(c,[[p.x,p.y-8],[p.x+6,p.y+6],[p.x,p.y+3],[p.x-6,p.y+6]],'#b7fff4','#172938');

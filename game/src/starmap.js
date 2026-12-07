@@ -1,9 +1,21 @@
 import {archiveYield} from './resources.js';
+import {bindSolarOrbits, orbitPosition} from './orbits.js';
 import {courseEntersIonStorm} from './hazards.js';
 import {createRandom, circle, stroke, text, polygon, TAU} from './textures.js';
 
-export function quoteTransfer(from, world, approach = 'cut') {
-    const dx = world.x - from.x, dy = world.y - from.y;
+export function quoteTransfer(from, world, approach = 'cut', speed = 1, departureIn = 0) {
+    const now = orbitPosition(world, departureIn);
+    let route = courseTo(from, world, now, approach);
+    const duration = route.fuel ? Math.max(36, Math.ceil(route.length / (3.5 * speed))) : 0;
+    if (duration && world.orbit) {
+        route = courseTo(from, world, orbitPosition(world, departureIn + duration), approach);
+    }
+    route.duration = duration;
+    return route;
+}
+
+function courseTo(from, world, arrival, approach) {
+    const dx = arrival.x - from.x, dy = arrival.y - from.y;
     const distance = Math.hypot(dx, dy);
     const length = Math.max(0, distance - world.size - 36);
     const fraction = distance ? length / distance : 0;
@@ -15,7 +27,7 @@ export function quoteTransfer(from, world, approach = 'cut') {
     if (!port && approach === 'skirt') bends.push(-.65, .65, -1.05, 1.05, -1.65, 1.65);
     let route, first;
     for (const bend of bends) {
-        route = {start: {x: from.x, y: from.y}, end, world,
+        route = {start: {x: from.x, y: from.y}, end, world, arrival,
             bend: {x: from.x + vx * .5 + vy * bend, y: from.y + vy * .5 - vx * bend},
             length: 0, ion: false, skirted: false};
         route.ion = courseEntersIonStorm(route);
@@ -47,18 +59,19 @@ export function transferPoint(route, t) {
 }
 
 export function relayBudget(g) {
-    const outbound = quoteTransfer(g.ship, g.starMap.relay, g.approach);
-    const home = quoteTransfer({...outbound.end,wakeChart:g.ship.wakeChart&&!outbound.wakeSaving}, g.starMap.haven, g.approach);
+    const outbound = quoteTransfer(g.ship, g.starMap.relay, g.approach, g.reactor.speed);
+    const home = quoteTransfer({...outbound.end,wakeChart:g.ship.wakeChart&&!outbound.wakeSaving}, g.starMap.haven, g.approach, g.reactor.speed, outbound.duration);
     return {outbound, home, fuel: outbound.fuel + home.fuel, days: outbound.days + home.days};
 }
 
 export function engageTransfer(g) {
     if (!g.running || g.transfer || g.target.locked || g.hud.cardOpen || g.scanner.scanning) return;
-    const route = quoteTransfer(g.ship, g.target, g.approach);
+    const route = quoteTransfer(g.ship, g.target, g.approach, g.reactor.speed);
     if (!route.fuel || !g.resources.canPay(route.fuel, route.days)) return;
     g.mapOpen = false;
     g.keys = {};
-    g.transfer = {...route, ticks: 0, duration: Math.max(36, Math.ceil(route.length / (3.5 * g.reactor.speed)))};
+    g.ship.mooredTo = null;
+    g.transfer = {...route, ticks: 0};
     g.resources.spend(route.fuel, route.days);
     if(route.wakeSaving){
         g.ship.wakeChart=false;g.modules=g.modules.filter(name=>name!=='LEE CHART · 4 F');
@@ -81,6 +94,7 @@ export function advanceTransfer(g) {
     g.burning = progress < .84;
     if (progress < 1) return;
     ship.vx = ship.vy = 0;
+    ship.mooredTo = route.world.orbit ? route.world : null;
     g.burning = false;
     g.transfer = null;
     g.log(route.world.name + ' orbit acquired.');
@@ -99,7 +113,7 @@ export function drawTransferCorridors(c, g, project, items) {
     }
     for (const world of [haven, other]) {
         if (world.locked) continue;
-        const route = g.transfer?.world === world ? g.transfer : quoteTransfer(g.ship, world, g.approach);
+        const route = g.transfer?.world === world ? g.transfer : quoteTransfer(g.ship, world, g.approach, g.reactor.speed);
         const p = items.find(item => item.body === world);
         if (!route.length) continue;
         const start = project(route.start), bend = project(route.bend), end = project(route.end);
@@ -187,6 +201,7 @@ export class StarMap {
             'The silent array answers with a chart of the evacuation fleet. Bring its flight recorder home to Haven Prime.');
         this.relay.locked = true;
         this.track = [];
+        this.forecastSeconds = 0;
         this.relayPlan = null;
         this.celestialBodies = [
             this.haven,
@@ -203,6 +218,7 @@ export class StarMap {
             this.relay
         ];
         this.asteroids = generateAsteroidBelt(this.center);
+        bindSolarOrbits(this);
     }
 
     sectorAt(x, y) {
@@ -241,6 +257,29 @@ export function projectSector(point, center, origin, radius, rings) {
     else if (distance <= frontier.radius) r = .42 + .30 * (distance - inner.radius) / (frontier.radius - inner.radius);
     else r = .72 + .28 * Math.min(1, (distance - frontier.radius) / (deep.radius - frontier.radius));
     return {x: origin.x + dx / distance * radius * r, y: origin.y + dy / distance * radius * r};
+}
+
+export function drawOrbitForecast(c, map, project, selected, scale) {
+    const hits = [], seconds = map.forecastSeconds;
+    if (!seconds) return hits;
+    c.save();
+    for (const body of map.celestialBodies) {
+        if (!body.orbit) continue;
+        const color = body === selected ? '#ffe1a5' : '#a9d6d2';
+        c.strokeStyle=color; c.globalAlpha=body===selected?.86:.57;
+        c.lineWidth=body===selected?1.8:1; c.setLineDash([3,4]); c.beginPath();
+        let point;
+        for (let i=0;i<=20;i++) {
+            point=project(orbitPosition(body,seconds*60*i/20));
+            if(i===0)c.moveTo(point.x,point.y); else c.lineTo(point.x,point.y);
+        }
+        c.stroke(); c.setLineDash([]);
+        const r=Math.max(4,7*scale);
+        circle(c,point.x,point.y,r,color,1.4);
+        if(body===selected)text(c,'+'+seconds+' s',point.x+r+4,point.y-3,color,12);
+        hits.push({...point,r,body});
+    }
+    c.restore(); return hits;
 }
 
 export function drawSectorRings(c, origin, radius) {
@@ -296,7 +335,7 @@ export function drawAtlasCourse(c, g, plot) {
     };
     const plotLeg = (route, color, width) => {
         const samples = Array.from({length: 41}, (_, i) => transferPoint(route, i / 40));
-        path([...samples, route.world], color, width, [8, 5]);
+        path([...samples, route.arrival], color, width, [8, 5]);
     };
     // The amber plot is the navigator's proposal. The mint trace uses recorded ship positions.
     const chart = g.starMap;
@@ -305,8 +344,8 @@ export function drawAtlasCourse(c, g, plot) {
         plotLeg(filed.outbound, '#efb272', 2.2);
         plotLeg(filed.home, '#efb272', 2.2);
     } else if (g.running && !g.target.locked) {
-        const route = quoteTransfer(g.ship, g.target, g.approach);
-        if (g.target === chart.relay) plotLeg(quoteTransfer(route.end, chart.haven, g.approach), '#daae868c', 1.8);
+        const route = quoteTransfer(g.ship, g.target, g.approach, g.reactor.speed);
+        if (g.target === chart.relay) plotLeg(relayBudget(g).home, '#daae868c', 1.8);
         plotLeg(route, '#ffc77e', 3);
     }
     if (chart.track.length > 1) {

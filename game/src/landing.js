@@ -1,6 +1,7 @@
 import {drawPortArrival, loadHarborArt} from './harbors.js';
 import {bindDialogTaps} from './pointer-input.js';
-import {homeMeridian, projectSurfaceSite, drawHavenGlobe} from './haven-globe.js';
+import {homeMeridian, projectSurfaceSite} from './haven-globe.js';
+import {drawPlanetGlobe, planetLongitude} from './planet-globes.js';
 import {surfaceRange} from './physics.js';
 import {quoteTransfer, engageTransfer} from './starmap.js';
 import {bodyArt} from './textures.js';
@@ -68,6 +69,7 @@ export class HavenLanding {
 
     show(g) {
         if(!g.running||g.echo.open||g.hud.cardOpen||g.scanner.scanning||g.transfer||g.target!==g.starMap.haven||this.open)return;
+        if(!this.chartOpened){this.longitude=planetLongitude('terrestrial',g.frameCount/60);this.chartOpened=true;}
         g.keys={};this.open=true;g.display();this.dialog.showModal();this.paint(g);
         loadHarborArt().then(ready=>{if(ready&&this.open&&this.atBerth){this.lastArrival=-1;this.paintArrival(g);}});
     }
@@ -105,7 +107,7 @@ export class HavenLanding {
         if(!this.open||this.receipt||!g.running)return;
         const haven=g.starMap.haven;
         if(surfaceRange(g.ship,haven)>46){
-            const route=quoteTransfer(g.ship,haven,g.approach);
+            const route=quoteTransfer(g.ship,haven,g.approach,g.reactor.speed);
             if(!g.resources.canPay(route.fuel,route.days))return;
             this.close(g);engageTransfer(g);this.returnOnArrival=!!g.transfer;g.display();return;
         }
@@ -124,7 +126,7 @@ export class HavenLanding {
     paint(g) {
         const r=g.resources,site=landingSites[this.selected],f=landingForecast(r,site,this.longitude);
         const unit=site.supply==='fuel'?' F':'%';
-        const nearby=surfaceRange(g.ship,g.starMap.haven)<=46,route=quoteTransfer(g.ship,g.starMap.haven,g.approach);
+        const nearby=surfaceRange(g.ship,g.starMap.haven)<=46,route=quoteTransfer(g.ship,g.starMap.haven,g.approach,g.reactor.speed);
         const button=byId('land-commit');
         this.dialog.querySelectorAll('[data-port]').forEach((b,i)=>{b.hidden=this.atBerth;b.setAttribute('aria-pressed',String(i===this.selected));});
         byId('berth-title').textContent=this.atBerth?'Docking receipt':this.receipt?'Surface chart':'Select a landing site';
@@ -155,19 +157,19 @@ export class HavenLanding {
         if(this.canvas.height!==height)this.canvas.height=height;
         this.canvas.setAttribute('aria-label',this.atBerth?'Fleet at '+landingSites[this.receipt.site].name:'Rotate the globe by dragging or with the left and right arrows. Both landing sites can also be selected by name.');
         if(this.atBerth){this.lastArrival=-1;this.paintArrival(g);}
-        else drawSurfaceChart(this.canvas,g.starMap.haven,this.longitude,this.selected,f.aligned);
+        else drawSurfaceChart(this.canvas,g.starMap.haven,this.longitude,this.selected,f.aligned,g.frameCount/60);
     }
 }
 
 function longitudeText(deg){return Math.round(Math.abs(deg))+'° '+(deg<0?'W':'E');}
 
-function drawSurfaceChart(canvas,body,longitude,selected,aligned) {
+function drawSurfaceChart(canvas,body,longitude,selected,aligned,time) {
     const c=canvas.getContext('2d'),{x,y,r}=globe;
     c.fillStyle='#091521';c.fillRect(0,0,820,472);
     const halo=c.createRadialGradient(x,y,r*.93,x,y,r*1.22);
     halo.addColorStop(0,'#91e2ffbd');halo.addColorStop(.35,'#3481ad85');halo.addColorStop(1,'#17395100');
     c.fillStyle=halo;c.fillRect(0,0,820,472);
-    if(!drawHavenGlobe(c,x,y,r,longitude,true))bodyArt(c,body,x,y,r,0);
+    if(!drawPlanetGlobe(c,body,x,y,r,time,longitude))bodyArt(c,body,x,y,r,time);
     c.save();c.setLineDash([3,7]);c.strokeStyle=aligned?'#a1f6d9db':'#ddf7ffd6';
     c.lineWidth=1.45;c.beginPath();let started=false;
     for(let lat=-90;lat<=90;lat+=2){

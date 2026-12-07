@@ -1,4 +1,5 @@
 import {installBridgeActivities, loadBridgeArt} from './src/bridge.js';
+import {advanceSolarSystem} from './src/orbits.js';
 import {newRescue, receivePortLight} from './src/echo.js';
 import {StarMap, quoteTransfer, advanceTransfer} from './src/starmap.js';
 import {ExpeditionBudget, checkMissionReturn} from './src/resources.js';
@@ -52,6 +53,7 @@ export function step() {
     g.frameCount++;
     const previous = {x:g.ship.x, y:g.ship.y, angle:g.ship.angle, formationHeading:g.formationHeading,
         assisted:!!g.transfer||g.scanner.scanning, orbitTarget:g.transfer?.world??g.scanner.target};
+    advanceSolarSystem(g);
     g.probes.advance(g);
     if (g.scanner.scanning) {
         advanceOrbitalScan(g);
