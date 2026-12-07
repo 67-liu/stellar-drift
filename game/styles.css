@@ -50,13 +50,13 @@ body[data-view="atlas"] #orbit-forecast{display:grid;grid-template-columns:1fr a
 #chart-legend i:nth-child(2) { margin-left:9px; height:0; border-top:2px dashed #ffc77e; background:none }
 body:is([data-view="atlas"],[data-view="debrief"]) #chart-legend { display:flex }
 body:is([data-view="atlas"],[data-view="debrief"]) #helm-keys { display:none }
-body[data-view="record"] #flight-window,body[data-view="record"] .flight-dock { width:calc(100% - min(70%,820px) - 18px) }
-body[data-view="record"] #flight-region { right:var(--pad) }
+body[data-view="record"] #flight-window,body[data-view="record"] .flight-dock { width:calc(100% - var(--record-width) - 18px) }
+body[data-view="record"] #flight-region { --record-width:min(70%,820px); right:var(--pad) }
 body[data-view="record"] #tactical-panel { visibility:hidden }
 body:is([data-view="record"],[data-view="debrief"]) #radar-system { display:none }
 #discovery-card {
   pointer-events:auto; position:absolute; top:50%; right:0; transform:translateY(-50%);
-  width:min(70%,820px); max-height:100%; overflow:auto; padding:16px 18px;
+  width:var(--record-width); max-height:100%; overflow:auto; padding:16px 18px;
   background:#121d2a; border:1px solid #b19176; box-shadow:0 18px 70px #030813bc;
 }
 .file-head { display:flex; justify-content:space-between; gap:6px; color:#ebc39a; padding-bottom:11px; font-size:12px }
@@ -146,13 +146,14 @@ body[data-view="debrief"] #flight-instruments { display:none }
 #report-ledger dd { font-weight:bold; font-size:14px }
 #relaunch { width:100%; min-height:38px; background:#edb17c; color:#241c18; border-color:#ffd69b; text-align:center }
 @media(max-width:920px) {
-  #discovery-card { width:min(81%,730px) }
+  body[data-view="record"] #flight-region { --record-width:min(74%,730px) }
   body[data-view="record"] #mission-log { visibility:hidden }
   #approach-options strong,#approach-options span { font-size:11px }
   #chart-legend { font-size:11px }
 }
 @media(max-width:650px) {
-  #discovery-card { width:100%; padding:10px }
+  body[data-view="record"] #flight-region { --record-width:68% }
+  #discovery-card { padding:10px }
   .choice-buttons { gap:5px; grid-template-columns:1fr 1.1fr }
   .choice-buttons button { padding:7px }
   #discovery-text,.choice-buttons span { font-size:12px }
@@ -278,8 +279,10 @@ body:is([data-view="atlas"],[data-view="debrief"]) .log-entry{font-size:12px}
  #signal-controls{gap:3px}#echo-open{padding:4px 6px}#echo-open strong,#wake-call{font-size:11px}#echo-open-note,#radar-system,#helm-keys{display:none}
  .actions{grid-template-columns:1fr 1fr}.actions button{font-size:10px;height:30px}
  .reactor,.modules{margin-block:6px}#tactical-panel dl{gap:4px;margin:6px 0;padding:6px 0}
- #discovery-card{width:100%;max-height:100%}body[data-view="record"] #flight-region{bottom:35px}
- body[data-view="record"] #flight-window,body[data-view="record"] .flight-dock{width:0;visibility:hidden}
+ body[data-view="record"] #flight-region{bottom:35px;grid-template-rows:auto minmax(0,1fr) auto}
+ body[data-view="record"] #flight-window{grid-row:2;width:100%}
+ body[data-view="record"] .flight-dock{display:none}
+ body[data-view="record"] #discovery-card{position:static;grid-row:3;transform:none;width:100%;max-height:54vh}
  #scan-reading:not([hidden]){position:static;text-align:left;font-size:13px;padding:2px 6px;margin-top:3px}
  #sector-key:not([hidden]){gap:4px;justify-content:space-between;width:100%}
  #sector-key span{font-size:8px}#sector-key b{font-size:10px}
