@@ -146,3 +146,41 @@ body[data-view="debrief"] #flight-instruments { display:none }
   #report-title { font-size:23px }
   #flight-objective { max-width:205px }
 }
+
+#echo-open { display:flex; align-items:center; gap:9px; margin-top:9px; padding:4px 9px 4px 4px; pointer-events:auto; background:#0b1828ee; border:1px solid #71868c; letter-spacing:0; box-shadow:0 4px 15px #060c1855 }
+#echo-preview { width:75px; height:38px; object-fit:cover }
+#echo-open strong,#echo-open small { display:block } #echo-open strong { font-size:13px; color:#ffddac } #echo-open small { font-size:10px; margin-top:3px; color:#b9cece }
+body:not([data-view="flight"]) #echo-open { display:none }
+#echo-scope { padding:0; width:min(1228px,95vw); max-width:96vw; max-height:87vh; overflow:auto; color:#e8eeed; background:#101c29; border:1px solid #98aba9; box-shadow:0 18px 90px #020611dd }
+#echo-scope::backdrop { background:#050c18b3 }
+#echo-scope header { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 20px; border-bottom:1px solid #61727b7d; background:linear-gradient(105deg,#24333e,#15212e) }
+#echo-scope h2 { font:600 clamp(23px,3.15vw,43px)/1.05 "Segoe UI",Arial,sans-serif; letter-spacing:-1.4px; margin:4px 0 0; color:#fff0d6 }
+#echo-scope small { font-weight:bold; font-size:10px; letter-spacing:1.3px; color:#a4cec9 }
+#echo-close,#echo-play,.echo-epochs button { padding:7px 10px; font-size:12px; letter-spacing:0 }
+.echo-work { display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,22%); align-items:start }
+.echo-optics { min-width:0; background:#0c1725 }
+#echo-image { width:100%; height:auto; display:block; cursor:crosshair; touch-action:manipulation }
+.echo-epochs,.echo-timeline { padding:7px 14px; display:flex; align-items:center; gap:8px }
+.echo-epochs { border-top:1px solid #52646c; background:#182632 } .echo-epochs small { margin-right:auto }
+.echo-timeline input { flex:1; min-width:0; accent-color:#edbd87 } .echo-timeline output { color:#d9d8bd; min-width:78px; font-size:12px }
+.echo-route { padding:16px; display:grid; gap:7px }
+.echo-route h3 { font:600 clamp(18px,1.8vw,26px)/1.05 "Segoe UI",Arial,sans-serif; letter-spacing:-.6px; margin:0 }
+.echo-route p { margin:0 0 5px; color:#c3d0d1; font:14px/1.4 "Segoe UI",Arial,sans-serif }
+.echo-route button { padding:9px 10px; font-size:13px; letter-spacing:0 } .echo-route button span { display:block; margin-top:3px; font-weight:normal; font-size:12px }
+#echo-scope button[aria-pressed="true"] { border-color:#a5e7dd; background:#28464c } #echo-send:not(:disabled) { background:#eebb83; color:#24202a }
+#echo-burn { border-color:#a98a63; color:#ffdaa6; background:#392e2a; margin-top:6px }
+#echo-scope [hidden] { display:none }
+@media(max-width:680px) {
+ #echo-scope header{padding:8px 10px}.echo-work{display:block}.echo-route{padding:10px;grid-template-columns:1fr 1fr}.echo-route p,.echo-route h3,.echo-route>small{grid-column:1/-1}.echo-route button{margin:0!important}.echo-epochs,.echo-timeline{padding:5px 7px}
+ #echo-preview{display:none}#echo-open{padding:5px;max-width:100%}
+}
+@media(max-height:620px) and (min-width:681px){#echo-scope header{padding:7px 14px}#echo-scope h2{font-size:26px}.echo-route{padding:10px;gap:4px}.echo-route button{padding:5px 8px}.echo-route p{font-size:12px}}
+#impact-notice { margin-left:10px; padding-left:9px; border-left:2px solid #ffbb79; font-weight:bold; color:#ffcf97 }
+#echo-open>span { display:block; color:inherit; letter-spacing:0; text-align:left }
+#echo-open>span::before { display:none }
+#record-transmission { position:absolute; right:10px; bottom:10px; padding:7px 9px; background:#172b37ed; border-color:#adcac0; color:#d9f7e9 }
+.port-record .survey-plate figcaption { top:auto; bottom:10px; left:10px; transform:none; width:fit-content; max-width:calc(100% - 20px); background:#10212ade; padding:6px 9px }
+.port-record .survey-plate h2 { font-size:clamp(22px,2.2vw,34px) }
+.port-record .survey-plate figcaption small { font-size:10px }
+@media(max-width:920px){#record-transmission{font-size:10px;padding:4px 6px}.port-record .survey-plate h2{font-size:22px}}
+@media(max-width:650px){#impact-notice{display:none}.port-record .survey-plate figcaption small{display:none}}

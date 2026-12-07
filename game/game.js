@@ -1,3 +1,6 @@
+import {newRescue, receivePortLight} from './src/echo.js';
+import {loadHarborExposure} from './src/port-light.js';
+import {EchoReceiver} from './src/echo-view.js';
 import {StarMap, quoteTransfer, advanceTransfer} from './src/starmap.js';
 import {ExpeditionBudget, checkMissionReturn} from './src/resources.js';
 import {updateFlightHazards, advanceFlightWeather} from './src/hazards.js';
@@ -17,6 +20,11 @@ export function runFlightFrame(now) {
         step();
         accumulator -= fixedStep;
     }
+    if (game.echo.open) {
+        game.echoView.paint(game);
+        requestAnimationFrame(runFlightFrame);
+        return;
+    }
     const refresh = game.hudDirty || game.frameCount - lastHudFrame >= 6 || game.scanner.scanning;
     if (refresh) {
         game.hud.refresh(game);
@@ -33,9 +41,14 @@ export function runFlightFrame(now) {
 
 export function step() {
     const g = game;
+    if (g.echo.open) {
+        if (g.echo.playing) g.echo.frame=(g.echo.frame+1)%481;
+        return;
+    }
     if (!g.running || g.mapOpen || g.hud.cardOpen) return;
     g.frameCount++;
-    const previous = {x: g.ship.x, y: g.ship.y};
+    const previous = {x:g.ship.x, y:g.ship.y, angle:g.ship.angle, formationHeading:g.formationHeading,
+        assisted:!!g.transfer||g.scanner.scanning, orbitTarget:g.transfer?.world??g.scanner.target};
     g.probes.advance(g);
     if (g.scanner.scanning) {
         advanceOrbitalScan(g);
@@ -47,10 +60,17 @@ export function step() {
         }
         recordFlightTrail(g);
     }
+    const turn=g.ship.angle-g.formationHeading;
+    g.formationHeading+=Math.atan2(Math.sin(turn),Math.cos(turn))*.17;
     updateFlightHazards(g, previous);
     g.starMap.recordPosition(g.ship);
     detectEmberCarrier(g);
+    receivePortLight(g);
     checkMissionReturn(g);
+    if (g.echo.returningToScope && !g.transfer) {
+        g.echo.returningToScope=false;
+        g.echoView.open(g);
+    }
 }
 
 export function display() {
@@ -60,11 +80,11 @@ export function display() {
 function launchExpedition(renderer, hud) {
     const starMap = new StarMap();
     const g = {
-        starMap, renderer, hud, resources: new ExpeditionBudget(), probes: new ReconProbes(starMap),
+        starMap, renderer, hud, echo:newRescue(), resources: new ExpeditionBudget(), probes: new ReconProbes(starMap),
         scanner: new Scanner(), audio: new Audio(),
         ship: {x: 177, y: 406, vx: 0, vy: 0, angle: .06, thrust: .12, rotationSpeed: .06, turn: 0},
-        target: starMap.ember, hover: null, pointer: null, reactor: reactorModes.cruise, range: 128, approach: 'cut',
-        hazards: {inStorm: false, impactCooldown: 0, heatCooldown: 0, solarTicks: 0, nextEvent: 1200}, gravityPasses: new Set(),
+        formationHeading:.06, target: starMap.ember, hover: null, pointer: null, reactor: reactorModes.cruise, range: 128, approach: 'cut',
+        hazards: {inStorm: false, impacts:[], nextImpact:{}, damageAfter:{planet:0,debris:0}, notice:null, heatCooldown: 0, solarTicks: 0, nextEvent: 1200}, gravityPasses: new Set(),
         transfer: null, scanOrbit: null, slipTicks: 0, shipTrail: [], clock: 0, frameCount: 0,
         keys: {}, modules: ['ION DRIVE'], emberSignal: false, running: true, mapOpen: false, burning: false, overload: false
     };
@@ -77,14 +97,15 @@ function launchExpedition(renderer, hud) {
     starMap.recordPosition(g.ship);
     const home = quoteTransfer(g.ship, starMap.haven);
     g.log('Haven fuel port · ' + home.fuel + ' F / ' + home.days + 'd.');
-    g.log('Recover the colony recorder from the Deep Void.');
+    g.log('Kestrel Quay went dark · two drifting contacts.');
+    g.echoView=new EchoReceiver(g);
     return g;
 }
 
 const canvas = document.getElementById('gameCanvas');
 const fixedStep = 1000 / 60;
 let last = null, accumulator = 0, lastHudFrame = 0;
-await loadMaterialBank();
+await Promise.all([loadMaterialBank(),loadHarborExposure()]);
 prepareOrbitalArt();
 export const game = launchExpedition(new Renderer(canvas), new HUD());
 bindFlightControls(game, canvas);

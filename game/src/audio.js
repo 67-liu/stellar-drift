@@ -75,6 +75,19 @@ export class Audio {
         osc.stop(this.ctx.currentTime + 0.4);
     }
 
+    playImpact(surface, speed) {
+        if (!this.enabled || this.ctx?.state!=='running') return;
+        const now=this.ctx.currentTime, note=this.ctx.createOscillator(), gain=this.ctx.createGain();
+        note.type=surface?'sine':'triangle';
+        note.frequency.setValueAtTime(surface?126:340,now);
+        note.frequency.exponentialRampToValueAtTime(surface?35:57,now+.19);
+        gain.gain.setValueAtTime(Math.min(.11,.045+speed*.008),now);
+        gain.gain.exponentialRampToValueAtTime(.001,now+.23);
+        note.connect(gain);gain.connect(this.ctx.destination);
+        note.onended=()=>{note.disconnect();gain.disconnect();};
+        note.start(now);note.stop(now+.24);
+    }
+
     playAlert() {
         if (!this.enabled) return;
 

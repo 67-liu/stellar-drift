@@ -66,7 +66,10 @@ export class SurveyFleet {
         this.heading=current&&!scanning?goal:turnToward(this.heading??goal,goal,1-Math.exp(-dt/6));
         this.frame=g.frameCount;
         const formationHeading=g.hud.cardOpen?angle:turnToward(this.heading,angle,spread);
-        const escorts=[-1,1].map(side=>wing(lead,formationHeading,side,spread));
+        const escorts=[-1,1].map(side=>{
+            if(scanning||g.hud.cardOpen)return wing(lead,formationHeading,side,spread);
+            return {...project(formationMember(g.ship,g.formationHeading,side)),angle:g.formationHeading};
+        });
         for(let i=0;i<tracks.length;i++)ribbon(c,tracks[i],i===0?4.4:1.7);
         if(scanning){
             const aperture=local(lead,63,0);
@@ -83,6 +86,11 @@ export class SurveyFleet {
                 c.strokeStyle='#adfff0b0';c.lineWidth=.95;c.stroke();
                 c.fillStyle='#c8fff3';c.fillRect(hit.x-1.2,hit.y-1.2,2.4,2.4);c.restore();
             }
+        }
+        if(g.echo.phase==='escorting'){
+            const settle=Math.min(1,(g.frameCount-g.echo.receivedAt)/50);
+            const boat=local(lead,-114-40*(1-settle),74+26*(1-settle),formationHeading);
+            drawLifeboat(c,boat,g.frameCount/60);
         }
         for(const escort of escorts)ship(c,escort,false,g.burning,g.frameCount/60,g.reactor,g.overload);
         ship(c,lead,true,g.burning,g.frameCount/60,g.reactor,g.overload);
@@ -219,6 +227,19 @@ function local(pose,along,across,angle=pose.angle){
 }
 function turnToward(a,b,f){
     return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*f;
+}
+export function formationMember(pose,heading,slot) {
+    return slot ? wing(pose,heading,slot,0) : pose;
+}
+
+function drawLifeboat(c,pose,time) {
+    c.save();c.translate(pose.x,pose.y);c.rotate(pose.angle);
+    panel(c,'#506780',[[-18,-5],[-6,-8],[11,-6],[20,0],[11,6],[-17,6]]);
+    panel(c,'#dbc3a0',[[-12,-5],[-4,-8],[10,-5],[14,-1],[0,1],[-14,0]]);
+    panel(c,'#263c4e',[[1,-5],[8,-4],[12,-2],[3,-2]]);
+    c.fillStyle='#acdcd3';c.fillRect(-19,-3,3,6);
+    c.shadowBlur=8;c.shadowColor='#cffbe8';c.fillStyle=Math.sin(time*3)>.3?'#e8ffea':'#72b6a8';c.fillRect(-3,3,5,2);
+    c.restore();
 }
 function wing(pose,heading,side,spread){
     return local(pose,-73+15*spread,side*(46+22*spread),heading);

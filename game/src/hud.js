@@ -4,6 +4,7 @@ import {scanRange, surveyOrbit} from './scanner.js';
 import {cruiseSpeed, reactorModes, surfaceRange} from './physics.js';
 import {bodyArt, TAU} from './textures.js';
 import {wakeCockpitAudio} from './audio.js';
+import {drawPortExposure} from './port-light.js';
 import {drawSurveyPlate, surveyContact} from './specimens.js';
 
 export function renderReturnMargin(g, viaRelay) {
@@ -46,7 +47,14 @@ export class HUD {
         const contact = surveyContact(body);
         byId('sample-site').textContent = contact.place.toUpperCase() + '  /  SURVEY RECONSTRUCTION';
         byId('discovery-title').textContent = contact.name;
-        drawSurveyPlate(byId('discovery-icon'), body);
+        const plate=byId('discovery-icon'), transmission=body===g.starMap.ember;
+        byId('discovery-card').classList.toggle('port-record',transmission);
+        byId('record-transmission').hidden=!transmission;
+        plate.width=transmission?1000:960;plate.height=transmission?480:255;
+        if(transmission) {
+            byId('sample-site').textContent='EMBER CORE  /  RECEIVED FROM KESTREL QUAY';
+            drawPortExposure(plate,g.echo.oldest,g.frameCount%481,g.echo.marked?g.echo.selected:null);
+        } else drawSurveyPlate(plate,body);
         byId('discovery-text').textContent = body.discovery;
         const viaRelay = choices.some(choice => choice.unlock);
         renderReturnMargin(g, viaRelay);
@@ -79,11 +87,21 @@ export class HUD {
             : this.cardOpen ? 'SCIENCE / FIELD RECORD' : g.slipTicks && g.burning ? 'GRAVITY ASSIST / FUEL-FREE THRUST' : 'NAVIGATION / FLIGHT DECK';
         byId('sector-title').textContent = g.mapOpen ? 'Sector Atlas' : scanner.scanning ? 'Orbital Scan'
             : this.cardOpen ? 'Discovery Archive' : starMap.sectorAt(ship.x,ship.y).label;
+        const impact=g.hazards.notice, notice=byId('impact-notice');
+        notice.hidden=view!=='flight'||!impact||g.frameCount-impact.frame>75;
+        if(!notice.hidden){
+            const shipName=impact.slot===0?'FLAGSHIP':impact.slot===-1?'PORT ESCORT':'STARBOARD ESCORT';
+            notice.textContent=shipName+' / '+(impact.type==='planet'?'SURFACE CONTACT':'DEBRIS STRIKE')+' · −'+impact.damage+'% HULL';
+        }
         const objective = byId('flight-objective');
         if (view === 'scan') objective.textContent = b.name+' / '+surveyContact(b).place;
         else if (view === 'flight') objective.textContent = starMap.relay.discovered ? 'Deliver the flight recorder to Haven Prime.'
             : starMap.relay.locked ? 'Find the beacon that leads to the lost convoy.' : 'Retrieve the recorder from Void Relay.';
         else objective.textContent = '';
+        if(view==='flight' && g.echo.phase==='escorting')objective.textContent='Escort the lifeboat to Haven Prime.';
+        if(view==='flight')g.echoView.refreshBridge(g);
+        if(view==='flight' && !g.transfer && !g.starMap.ember.discovered && g.echo.phase==='ready')
+            objective.textContent='Kestrel Quay went dark. Two contacts remain.';
         const route = g.transfer ?? quoteTransfer(ship,b,g.approach), distance = surfaceRange(ship,b);
         byId('target-id').textContent = 'T-'+pad(b.id); byId('target-name').textContent = b.name;
         byId('target-type').textContent = b.classification;
@@ -93,10 +111,18 @@ export class HUD {
         const lock = scanner.scanning || this.cardOpen;
         const status = lock ? ' · ORBIT LOCK' : b.locked ? ' · ENCRYPTED' : b.discovered ? ' · CATALOGUED' : '';
         byId('acquisition').textContent = 'TRACK / '+Math.round(distance)+' KM'+status;
+        if(g.transfer?.echo){
+            byId('sector-title').textContent='Chasing the light';
+            objective.textContent='Reaching the outer baseline for the eight-day exposure.';
+            byId('target-id').textContent='E-08';byId('target-name').textContent='Outer baseline';
+            byId('target-type').textContent='Optical intercept';byId('target-hazard').textContent='Flying through open space';
+            byId('target-value').textContent='Earlier light from Kestrel Quay';
+            byId('acquisition').textContent='RING BURN / '+Math.floor(100*g.transfer.ticks/g.transfer.duration)+'%';
+        }
         byId('btn-autopilot').disabled = !g.running || !!g.transfer || lock || b.locked || !route.fuel || !r.canPay(route.fuel,route.days);
         byId('btn-autopilot').title = 'Charge the plotted '+route.fuel+' fuel and '+route.days+' days on departure';
         byId('btn-scan').disabled = !g.running || !!g.transfer || lock || b.locked || b.discovered || distance>scanRange(g);
-        byId('btn-starmap').disabled = lock || !g.running;
+        byId('btn-starmap').disabled = lock || !g.running || !!g.transfer?.echo;
         byId('btn-starmap').setAttribute('aria-pressed',String(g.mapOpen));
         const probe = byId('btn-probe'), drone = g.probes.active;
         probe.disabled = !g.running || !!g.transfer || lock || g.mapOpen || !!drone || !g.probes.nearest(ship);
@@ -106,7 +132,8 @@ export class HUD {
             button.disabled = !!g.transfer; button.style.setProperty('--bus',g.reactor.color);
         }
         byId('performance').textContent = 'MAX '+Math.round(60*cruiseSpeed*g.reactor.speed*(g.overload?2:1))+' km/s · SCAN '+Math.round(scanRange(g))+' km';
-        const scope = byId('target-preview'); instrument(scope.getContext('2d'),scope.width,scope.height,b,t);
+        const scope = byId('target-preview'); if(g.transfer?.echo)drawPortExposure(scope,g.echo.oldest,g.frameCount%481,null);
+        else instrument(scope.getContext('2d'),scope.width,scope.height,b,t);
         byId('flight-status').textContent = !g.running ? (r.isVictory()?'MISSION COMPLETE':'MISSION ENDED') :
             g.mapOpen?'SECTOR STARMAP':this.cardOpen?'ARCHIVE REVIEW':scanner.scanning?'SIGNAL ACQUISITION':
             g.transfer?'TRANSFER BURN':g.overload?'CURVATURE OVERLOAD':g.slipTicks?'GRAVITY ASSIST':'MANUAL FLIGHT';
@@ -174,6 +201,10 @@ export class HUD {
             value.textContent = '+' + item.units;
             row.append(document.createTextNode(item.body), value); entries.append(row);
         }
+        if (g.echo.phase==='home') {
+            const row=document.createElement('li'), award=document.createElement('b');
+            award.textContent='+20';row.append('Kestrel survivors',award);entries.append(row);
+        }
         const ledger = byId('report-ledger');
         const burned = r.burns.reduce((sum, leg) => sum + leg.fuel, 0);
         for (const [label, value] of [['Surveyed', r.discoveries + ' / 6 sites'], ['Transfer burns', r.burns.length + ' · ' + burned + ' F'],
@@ -218,7 +249,7 @@ export function bindFlightControls(g, canvas) {
     const scan = action(() => surveyOrbit(g));
     const probe = action(() => g.probes.launch(g));
     const atlas = action(() => {
-        if (!g.running || g.hud.cardOpen || g.scanner.scanning) return;
+        if (!g.running || g.hud.cardOpen || g.scanner.scanning || g.transfer?.echo) return;
         g.mapOpen = !g.mapOpen; g.hover = g.pointer = null; g.keys = {};
     });
     const selectMode = key => {
@@ -248,6 +279,7 @@ export function bindFlightControls(g, canvas) {
     }
     byId('relaunch').addEventListener('click', () => location.reload());
     document.addEventListener('keydown', e => {
+        if (g.echo.open) return;
         if (g.hud.cardOpen && e.code === 'Space' && e.target.closest?.('button')) return;
         if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
         if (e.repeat) return;

@@ -1,3 +1,5 @@
+import {drawCentralSun} from './sun.js';
+import {drawFleetImpacts} from './impacts.js';
 import {SurveyFleet} from './ship.js';
 import {bodyArt, polygon, TAU, circle, stroke, text, lock, surface, getNebula, createRandom} from './textures.js';
 import {projectSector, drawSectorRings, labelSectorYields, drawAtlasCourse, drawTransferCorridors, drawRouteCaption} from './starmap.js';
@@ -58,8 +60,7 @@ export class Renderer {
             if (!card && !scanning) drawIonStorm(c,project,zoom,t);
         }
         this.drawBelt(map.asteroids, project, atlas ? .33 : zoom*1.8, t);
-        const rs = atlas ? 52 : 105*zoom;
-        c.drawImage(this.art.sun,sun.x-rs,sun.y-rs,rs*2,rs*2);
+        drawCentralSun(c,sun,atlas?13*scale:48*zoom,t);
         const planning = !atlas && !card && !scanning;
         const routes = planning ? drawTransferCorridors(c,g,project,items) : [];
         if (atlas) drawAtlasCourse(c,g,project);
@@ -79,9 +80,10 @@ export class Renderer {
         }
         if (planning) {
             labelIonStorm(c,project,zoom,room,h);
-            drawReconProbe(c,g.probes,project,t);
+            drawReconProbe(c,g.probes,project,t,g.ship);
         }
         this.fleet.draw(c,g,ship,target,project,scanCone);
+        if (!card) drawFleetImpacts(c,g,project,zoom);
         for (const route of routes) {
             const hit = drawRouteCaption(c,route,room,h);
             if (hit) this.captionHits.push(hit);
@@ -154,7 +156,7 @@ export class Renderer {
 }
 
 export function bakeSurveySky() {
-    return {nebula: getNebula(), stars: spaceDust(), rocks: rocks(), sun: corona()};
+    return {nebula: getNebula(), stars: spaceDust(), rocks: rocks()};
 }
 
 function star(c,x,y,r,tint){
@@ -184,24 +186,4 @@ function rocks(){
         }
         return cvs;
     });
-}
-function corona(){
-    const canvas=surface(300),c=canvas.getContext('2d'),rng=createRandom(887);c.translate(150,150);
-    const glow=c.createRadialGradient(0,0,0,0,0,142);
-    [[0,'#ffffe6'],[.115,'#fff9bf'],[.145,'#ffca6d'],[.20,'#ff9a3d9c'],[.42,'#e36c303e'],[1,'#d56c2100']].forEach(([v,h])=>glow.addColorStop(v,h));
-    c.fillStyle=glow;c.fillRect(-150,-150,300,300);
-    for(let j=0;j<360;j++){const a=rng()*TAU,b=a+.02+rng()*.34,r=21+rng()**3*61;
-        c.beginPath();c.moveTo(18*Math.cos(a),18*Math.sin(a));c.quadraticCurveTo(r*Math.cos(b),r*Math.sin(b),20*Math.cos(b+.14),20*Math.sin(b+.14));
-        c.strokeStyle='rgba(255,185,87,'+(.04+rng()*.19)+')';c.lineWidth=.7;c.stroke();
-    }
-    for(let i=0;i<850;i++){
-        const a=rng()*TAU,r=19*Math.sqrt(rng());c.fillStyle=i%3?'#faad441f':'#fffcdb63';
-        c.fillRect(Math.cos(a)*r,Math.sin(a)*r,1.6,1.1);
-    }
-    for(let i=0;i<8;i++){
-        const a=i*.79+.21;c.save();c.rotate(a);
-        c.beginPath();c.moveTo(19,-3);c.bezierCurveTo(45,-18,52,1,23,6);
-        c.strokeStyle='#ffb55c79';c.lineWidth=1;c.stroke();c.restore();
-    }
-    return canvas;
 }

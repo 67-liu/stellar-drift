@@ -1,3 +1,4 @@
+import {resolveFleetImpacts} from './impacts.js';
 import {surfaceRange} from './physics.js';
 import {surface, stroke, polygon, TAU} from './textures.js';
 
@@ -66,7 +67,6 @@ export function updateFlightHazards(g, previous) {
         g.log('Ion front crossed · −' + ionStorm.damage + '% hull.');
     }
     state.inStorm = inside;
-    if (state.impactCooldown > 0) state.impactCooldown--;
     if (state.heatCooldown > 0) state.heatCooldown--;
     const ember = g.starMap.ember;
     if (!state.heatCooldown && surfaceRange(ship, ember) < 25) {
@@ -74,17 +74,7 @@ export function updateFlightHazards(g, previous) {
         g.resources.hull = Math.max(0, g.resources.hull - 3);
         g.log('Thermal plume · −3% hull. Raise orbit.');
     }
-    if (state.impactCooldown || (ship.x === previous.x && ship.y === previous.y)) return;
-    const dx = ship.x - previous.x, dy = ship.y - previous.y, length2 = dx * dx + dy * dy;
-    const hit = g.starMap.asteroids.some(rock => {
-        const u = Math.max(0, Math.min(1, ((rock.x - previous.x) * dx + (rock.y - previous.y) * dy) / length2));
-        return Math.hypot(previous.x + u * dx - rock.x, previous.y + u * dy - rock.y) < rock.size + 3;
-    });
-    if (hit) {
-        state.impactCooldown = 75;
-        g.resources.hull = Math.max(0, g.resources.hull - 2);
-        g.log('Debris grazed the shield · −2% hull.');
-    }
+    resolveFleetImpacts(g,previous);
 }
 
 export const ionStorm = {x: 562, y: 420, width: 32, length: 91, angle: .51, damage: 8};

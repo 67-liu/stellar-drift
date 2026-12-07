@@ -84,6 +84,13 @@ export function drawTransferCorridors(c, g, project, items) {
     const {haven, ember, relay} = g.starMap;
     const other = g.target === haven ? (relay.locked ? ember : relay) : g.target;
     const labels = [];
+    if(g.transfer?.echo) {
+        const r=g.transfer,a=project(r.start),b=project(r.bend),z=project(r.end);
+        c.save();c.strokeStyle='#92e4de';c.lineWidth=2;c.setLineDash([8,6]);c.beginPath();
+        c.moveTo(a.x,a.y);c.quadraticCurveTo(b.x,b.y,z.x,z.y);c.stroke();c.setLineDash([]);
+        circle(c,z.x,z.y,13,'#91e1dc',2);text(c,'8d / LIGHT INTERCEPT',z.x+16,z.y+3,'#baf1e4',12);c.restore();
+        return labels;
+    }
     for (const world of [haven, other]) {
         if (world.locked) continue;
         const route = g.transfer?.world === world ? g.transfer : quoteTransfer(g.ship, world, g.approach);

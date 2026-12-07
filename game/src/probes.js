@@ -1,3 +1,4 @@
+import {advanceRescueProbe} from './echo.js';
 import {polygon, circle, stroke} from './textures.js';
 
 export function locateSalvageSites(map) {
@@ -35,6 +36,7 @@ export class ReconProbes {
     advance(g) {
         const p = this.active;
         if (!p) return;
+        if (p.rescue) return advanceRescueProbe(g,p);
         if (p.phase === 'extracting') {
             p.ticks++;
             if (p.ticks === 18) {
@@ -68,7 +70,7 @@ export class ReconProbes {
     }
 }
 
-export function drawReconProbe(c, probes, project, time) {
+export function drawReconProbe(c, probes, project, time, fleet) {
     const active = probes.active;
     for (const site of probes.sites) {
         if (site.recovered && site !== active?.target) continue;
@@ -89,7 +91,7 @@ export function drawReconProbe(c, probes, project, time) {
         c.restore();
     }
     if (!active) return;
-    const p = project(active), goal = project(active.target);
+    const p = project(active), goal = active.phase==='returning' ? project(fleet) : project(active.target);
     c.save();
     if (active.phase === 'extracting') {
         const beam = c.createLinearGradient(p.x,p.y,goal.x,goal.y);
@@ -112,9 +114,9 @@ export function drawReconProbe(c, probes, project, time) {
     const x = p.x - 97, y = p.y + 23;
     stroke(c,[[p.x-5,p.y+8],[p.x-16,y+4]],'#a1d8d7a0');
     c.font = 'bold 16px Consolas, monospace';
-    const detail = active.relay ?? (active.target.cargo === 'fuel' ? 'WRECK · 8 FUEL' : 'SIGNAL BUOY');
+    const detail = active.rescue ? (active.phase==='returning'?'RETURNING':'ON INTERCEPT') : active.relay ?? (active.target.cargo === 'fuel' ? 'WRECK · 8 FUEL' : 'SIGNAL BUOY');
     const w = Math.max(c.measureText('RECON PROBE').width, c.measureText(detail).width) + 16;
     c.fillStyle='#0b1828ed'; c.fillRect(x,y,w,45);
-    c.fillStyle='#9de1d7'; c.font='bold 13px Consolas, monospace'; c.fillText('RECON PROBE',x+7,y+15);
+    c.fillStyle='#9de1d7'; c.font='bold 13px Consolas, monospace'; c.fillText(active.rescue?'RESCUE PROBE':'RECON PROBE',x+7,y+15);
     c.fillStyle='#ffe1a6'; c.font='bold 16px Consolas, monospace'; c.fillText(detail,x+7,y+36); c.restore();
 }
