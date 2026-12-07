@@ -17,12 +17,17 @@ export function runFlightFrame(now) {
         step();
         accumulator -= fixedStep;
     }
-    if (game.hudDirty || game.frameCount - lastHudFrame >= 6 || game.scanner.scanning) {
+    const refresh = game.hudDirty || game.frameCount - lastHudFrame >= 6 || game.scanner.scanning;
+    if (refresh) {
         game.hud.refresh(game);
         lastHudFrame = game.frameCount;
         game.hudDirty = false;
     }
-    game.renderer.render(game);
+    const flying = game.running && !game.mapOpen && !game.hud.cardOpen;
+    if (flying || refresh || game.repaint || game.renderer.viewportChanged()) {
+        game.renderer.render(game);
+        game.repaint = false;
+    }
     requestAnimationFrame(runFlightFrame);
 }
 
@@ -43,6 +48,7 @@ export function step() {
         recordFlightTrail(g);
     }
     updateFlightHazards(g, previous);
+    g.starMap.recordPosition(g.ship);
     detectEmberCarrier(g);
     checkMissionReturn(g);
 }
@@ -57,7 +63,7 @@ function launchExpedition(renderer, hud) {
         starMap, renderer, hud, resources: new ExpeditionBudget(), probes: new ReconProbes(starMap),
         scanner: new Scanner(), audio: new Audio(),
         ship: {x: 177, y: 406, vx: 0, vy: 0, angle: .06, thrust: .12, rotationSpeed: .06, turn: 0},
-        target: starMap.ember, hover: null, pointer: null, reactor: reactorModes.cruise, range: 128,
+        target: starMap.ember, hover: null, pointer: null, reactor: reactorModes.cruise, range: 128, approach: 'cut',
         hazards: {inStorm: false, impactCooldown: 0, heatCooldown: 0, solarTicks: 0, nextEvent: 1200}, gravityPasses: new Set(),
         transfer: null, scanOrbit: null, slipTicks: 0, shipTrail: [], clock: 0, frameCount: 0,
         keys: {}, modules: ['ION DRIVE'], emberSignal: false, running: true, mapOpen: false, burning: false, overload: false
@@ -68,6 +74,7 @@ function launchExpedition(renderer, hud) {
     };
     g.display = () => { hud.refresh(g); renderer.render(g); };
     g.checkEnd = () => checkMissionReturn(g);
+    starMap.recordPosition(g.ship);
     const home = quoteTransfer(g.ship, starMap.haven);
     g.log('Haven fuel port · ' + home.fuel + ' F / ' + home.days + 'd.');
     g.log('Recover the colony recorder from the Deep Void.');

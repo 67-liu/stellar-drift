@@ -6,6 +6,8 @@
 
 Pilot a three-ship survey fleet through six sites before the mission clock or fuel runs out. Choose between a sheltered fuel port and a shortcut through the ion front. Decode a beacon to open the fourfold Void Relay archive, then bring its recorder back to Haven Prime. Charting all six sites also completes the expedition.
 
+When a plotted burn crosses the ion front, select Cut through or Skirt front on the bridge. The outside arc uses a correction burn and another day to avoid the hull strike. A scan reveals the site's interior and surface contact. Its field record forecasts the two possible outcomes. The sector atlas keeps the actual flight track and files the expedition's archive and fuel ledger on return.
+
 ## Play locally
 
 Run node serve.ts with Node 22.18 or newer and open http://localhost:8080. Select a planet with a click or double-click to fly there. Shift overloads the warp ring, 1–3 switch reactor modes, E launches a probe, and Space starts a survey. Press Space again at the spectral peak to lock resonance and save the survey day. Autopilot pays the displayed fuel and time on departure. Manual thrust spends fuel as you fly. M opens the sector atlas.

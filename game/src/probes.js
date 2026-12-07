@@ -81,6 +81,10 @@ export function drawReconProbe(c, probes, project, time) {
         }
         c.save(); c.translate(p.x,p.y); c.rotate(-.48); c.scale(isTarget?1.4:.8,isTarget?1.4:.8);
         polygon(c,[[-8,-4],[3,-5],[8,-2],[7,4],[-4,5],[-9,2]],'#6b574e',tint);
+        if (isTarget) {
+            polygon(c,[[-8,-4],[-15,-10],[-10,-11],[-4,-5]],'#755e54','#e3bd89');
+            polygon(c,[[3,4],[8,10],[15,8],[8,3]],'#5a5661','#c2af96');
+        }
         c.fillStyle='#ffddaa'; c.fillRect(-3,-4,2,8); c.fillRect(2,-4,2,7);
         c.restore();
     }
@@ -97,7 +101,7 @@ export function drawReconProbe(c, probes, project, time) {
     } else {
         c.setLineDash([2,5]); stroke(c,[[p.x,p.y],[goal.x,goal.y]],'#acded95c'); c.setLineDash([]);
     }
-    c.save(); c.translate(p.x,p.y); c.rotate(Math.atan2(goal.y-p.y,goal.x-p.x)); c.scale(1.24,1.24);
+    c.save(); c.translate(p.x,p.y); c.rotate(Math.atan2(goal.y-p.y,goal.x-p.x)); c.scale(1.48,1.48);
     c.shadowBlur=10; c.shadowColor='#a0f9f2';
     for (const side of [-1, 1]) {
         polygon(c,[[-9,side*8],[0,side*8],[4,side*4],[-6,side*4]],'#8bb4bd','#c4f4f1');
@@ -107,10 +111,10 @@ export function drawReconProbe(c, probes, project, time) {
     c.fillStyle='#ffcb80'; c.fillRect(1,-2,4,3); c.restore();
     const x = p.x - 97, y = p.y + 23;
     stroke(c,[[p.x-5,p.y+8],[p.x-16,y+4]],'#a1d8d7a0');
-    c.font = 'bold 13px Consolas, monospace';
+    c.font = 'bold 16px Consolas, monospace';
     const detail = active.relay ?? (active.target.cargo === 'fuel' ? 'WRECK · 8 FUEL' : 'SIGNAL BUOY');
     const w = Math.max(c.measureText('RECON PROBE').width, c.measureText(detail).width) + 16;
-    c.fillStyle='#0b1828ed'; c.fillRect(x,y,w,41);
-    c.fillStyle='#9de1d7'; c.fillText('RECON PROBE',x+7,y+15);
-    c.fillStyle='#ffe1a6'; c.fillText(detail,x+7,y+32); c.restore();
+    c.fillStyle='#0b1828ed'; c.fillRect(x,y,w,45);
+    c.fillStyle='#9de1d7'; c.font='bold 13px Consolas, monospace'; c.fillText('RECON PROBE',x+7,y+15);
+    c.fillStyle='#ffe1a6'; c.font='bold 16px Consolas, monospace'; c.fillText(detail,x+7,y+36); c.restore();
 }

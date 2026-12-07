@@ -17,6 +17,7 @@ export class ExpeditionBudget {
         this.cycle = this.departureDays;
         this.archive = 0;
         this.shipLog = [];
+        this.burns = [];
         this.delivered = false;
     }
 
@@ -45,6 +46,15 @@ export class ExpeditionBudget {
 
 export function archiveYield(body) {
     return body.yield + (body.type === 'volcanic' ? 1 : 0);
+}
+
+export function choiceForecast(g, choice) {
+    const r = g.resources;
+    if (choice.unlock) return '4× / ' + 10 * archiveYield(g.starMap.relay) + ' ARCHIVE';
+    if (choice.fuel) return Math.floor(r.fuel) + ' → ' + Math.floor(Math.min(r.maxFuel, r.fuel + choice.fuel)) + ' F';
+    if (choice.days) return r.cycle + ' → ' + (r.cycle + choice.days) + ' DAYS';
+    if (choice.hull) return Math.floor(r.hull) + ' → ' + Math.min(100, Math.floor(r.hull + choice.hull)) + '% HULL';
+    return g.range + ' → ' + (g.range + 90) + ' KM BASE RANGE';
 }
 
 export function discoveryChoices(g, body) {
@@ -80,8 +90,7 @@ export function applyChoice(g, body, choice) {
     if (choice.days) r.cycle += choice.days;
     if (choice.upgrade) { g.range += 90; g.modules.push('PHASE ARRAY'); }
     if (choice.unlock) {
-        g.starMap.relay.locked = false;
-        g.modules.push('RELAY KEY');
+        g.starMap.openRelay(g);
         g.target = g.starMap.relay;
         g.log('Beacon decoded · 4x Void Relay charted.');
     } else {
@@ -105,6 +114,7 @@ export function checkMissionReturn(g) {
     // A prepaid return with the last units on board can complete its flight.
     if (!r.isVictory() && r.hull > 0 && (g.transfer || !r.isGameOver())) return;
     g.running = false;
+    g.mapOpen = true;
     g.transfer = null;
     g.keys = {};
     g.burning = g.overload = false;

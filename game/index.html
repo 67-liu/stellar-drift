@@ -13,38 +13,59 @@
 <header id="status-bar" class="glass">
   <div class="brand"><i class="insignia" aria-hidden="true"></i><div><strong>STELLAR DRIFT</strong><small>DEEP SPACE SURVEY</small></div></div>
   <div id="meters"></div>
-  <div class="uplink"><i></i> LINK ACTIVE</div>
+  <div class="uplink"><i></i><span id="cargo-state"></span></div>
 </header>
 <main id="flight-region">
-  <div class="scene-title"><span id="mode-label">FLIGHT DECK</span><h1 id="sector-title">Amber Frontier</h1></div>
+  <div class="scene-title"><span id="mode-label">FLIGHT DECK</span><h1 id="sector-title">Amber Frontier</h1><p id="flight-objective"></p></div>
   <section id="mission-log" class="glass"><div class="panel-label"><i></i> SHIP'S LOG</div><div id="log-content" role="log"></div></section>
   <section id="relay-budget" class="glass hidden" aria-label="Void Relay return budget">
-    <div class="panel-label"><i></i> RELAY KEY / ROUTE OPEN</div>
-    <h2>Void Relay</h2><small>ROUND TRIP / FUEL ON BOARD</small><strong id="budget-total"></strong>
+    <div class="panel-label"><i></i><b id="budget-label">RELAY KEY / ROUTE OPEN</b></div>
+    <h2>Void Relay</h2><small id="budget-caption">ROUND TRIP / FUEL ON BOARD</small><strong id="budget-total"></strong>
     <dl><dt>Out to relay</dt><dd id="budget-out"></dd><dt>Home to Haven</dt><dd id="budget-home"></dd></dl>
     <b id="budget-reserve"></b>
   </section>
   <div id="radar-system"><canvas id="radarCanvas" width="156" height="156"></canvas><span>PROXIMITY RADAR</span></div>
   <section id="discovery-card" class="glass hidden" role="dialog" aria-labelledby="discovery-title">
-    <div class="file-head"><span>DISCOVERY RECORD</span><b id="file-id"></b></div>
+    <div class="file-head"><span id="record-class"></span><b id="file-id"></b></div>
+    <figure class="survey-plate">
+      <canvas id="discovery-icon" width="960" height="255" aria-label="Surface reconstruction at the survey contact"></canvas>
+      <figcaption><small id="sample-site"></small><h2 id="discovery-title"></h2></figcaption>
+    </figure>
+    <p id="discovery-text"></p>
+    <div class="choice-buttons">
+      <button id="choice-a"><strong></strong><b class="forecast"></b><span></span></button>
+      <button id="choice-b"><strong></strong><b class="forecast"></b><span></span></button>
+    </div>
     <div class="return-readout"><small id="return-leg"></small><b id="return-margin"></b></div>
-    <div class="record"><canvas id="discovery-icon" width="196" height="196"></canvas><div><small id="record-class"></small><h2 id="discovery-title"></h2><p id="discovery-text"></p></div></div>
-    <div class="choice-buttons"><button id="choice-a"><strong></strong><span></span></button><button id="choice-b"><strong></strong><span></span></button></div>
   </section>
 </main>
 <aside id="tactical-panel" class="glass">
+  <section id="voyage-report" class="hidden" aria-label="Expedition debrief">
+    <div class="panel-label"><i></i> EXPEDITION DEBRIEF</div>
+    <h2 id="report-title"></h2><p id="report-story"></p>
+    <div class="archive-score"><strong id="report-archive"></strong><span>ARCHIVE POINTS</span></div>
+    <ol id="report-sites" aria-label="Survey manifest"></ol>
+    <dl id="report-ledger"></dl>
+    <button id="relaunch">NEW EXPEDITION <kbd>[R]</kbd></button>
+  </section>
+  <div id="flight-instruments">
   <div class="panel-label"><i></i> TARGET TELEMETRY <span id="target-id"></span></div>
   <div class="scope"><canvas id="target-preview" width="276" height="132"></canvas><span id="acquisition"></span></div>
   <h2 id="target-name"></h2>
   <dl><dt>CLASS</dt><dd id="target-type"></dd><dt>HAZARD</dt><dd id="target-hazard"></dd><dt>YIELD</dt><dd id="target-value"></dd><dt>TRANSFER</dt><dd id="target-cost"></dd></dl>
-  <div id="scan-progress" class="hidden"><div>SCANNING <b id="scan-percent"></b>%</div><canvas id="waveform" width="224" height="45" aria-label="Frequency sweep and gold lock band"></canvas><button id="calibrate">SPACE · LOCK AT PEAK</button></div>
+  <div id="scan-progress" class="hidden"><div>SCANNING <b id="scan-percent"></b>%</div><canvas id="waveform" width="350" height="96" aria-label="Frequency sweep and gold lock band"></canvas><button id="calibrate">SPACE · LOCK AT PEAK</button></div>
+  <div id="approach-options" class="hidden" role="group" aria-label="Approach to the ion front">
+    <button data-approach="cut"><strong>Cut through</strong><span></span></button>
+    <button data-approach="skirt"><strong>Skirt front</strong><span></span></button>
+  </div>
   <div class="actions"><button id="btn-autopilot"><b>↗</b> AUTOPILOT</button><button id="btn-scan"><b>◎</b> SCAN ORBIT</button><button id="btn-starmap"><b>⌖</b> STARMAP <kbd>[M]</kbd></button></div>
   <div class="reactor"><small>REACTOR BUS</small><div class="mode-switch" role="group" aria-label="Reactor mode">
     <button data-reactor="cruise" title="1 · economical fuel burn">CRUISE</button><button data-reactor="overdrive" title="2 · stronger acceleration and higher speed">OVERDRIVE</button><button data-reactor="science" title="3 · longer range and faster scans">DEEP SCAN</button>
   </div><div id="performance"></div></div>
   <button id="btn-probe" title="Dispatch a recovery drone to the nearest unclaimed contact">LAUNCH PROBE <kbd>[E]</kbd></button>
   <div class="modules"><small>INSTALLED MODULES</small><div id="modules"></div></div>
+  </div>
 </aside>
-<footer><span><i></i> <b id="flight-status">MANUAL FLIGHT</b></span><span><kbd>W A S D</kbd> HELM <em>/</em> <kbd>SHIFT</kbd> BOOST <em>/</em> <kbd>1–3</kbd> REACTOR <em>/</em> <kbd>SPACE</kbd> SCAN / LOCK</span><span id="coordinates"></span></footer>
+<footer><span><i></i> <b id="flight-status">MANUAL FLIGHT</b></span><span id="helm-keys"><kbd>W A S D</kbd> HELM <em>/</em> <kbd>SHIFT</kbd> BOOST <em>/</em> <kbd>1–3</kbd> REACTOR <em>/</em> <kbd>SPACE</kbd> SCAN / LOCK</span><span id="chart-legend"><i></i> Flown <i></i> Plotted</span><span id="coordinates"></span></footer>
 <script type="module" src="game.js"></script>
 </body></html>

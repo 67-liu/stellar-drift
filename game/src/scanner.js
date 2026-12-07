@@ -1,6 +1,6 @@
 import {recordDiscovery, archiveYield, discoveryChoices, applyChoice} from './resources.js';
 import {surfaceRange} from './physics.js';
-import {polygon, TAU, stroke, circle} from './textures.js';
+import {polygon, TAU, stroke, circle, createRandom} from './textures.js';
 
 export function lockSpectralPeak(scanner) {
     if(!scanner.scanning||scanner.locked||scanner.ticks<scanner.retryAt)return false;
@@ -60,9 +60,10 @@ export class Scanner {
     }
 
     generateWaveform() {
+        const random = createRandom(3191 * this.target.id);
         const data = [];
         for (let i = 0; i < 50; i++) {
-            data.push(Math.random() * 0.8 + 0.2);
+            data.push(random() * 0.8 + 0.2);
         }
         return data;
     }
@@ -191,8 +192,7 @@ export function advanceOrbitalScan(g) {
     g.log(body.name + ' · +' + units + ' archive.');
     // A comprehensive safe survey can also triangulate the last site.
     if (r.discoveries === 5 && g.starMap.relay.locked) {
-        g.starMap.relay.locked = false;
-        g.modules.push('RELAY KEY');
+        g.starMap.openRelay(g);
         g.log('Five surveys triangulated the Void Relay.');
     }
     g.hud.showDiscoveryCard(g, body, discoveryChoices(g, body), choice => applyChoice(g, body, choice));
@@ -204,16 +204,17 @@ export function drawResonanceReadout(c, scanner, target, room, height) {
     const result = 'RESONANCE ' + quality + '% · ' + reward;
     const progress = Math.floor(100 * scanner.progress / scanner.scanDuration);
     c.save();
-    c.font = 'bold 19px Consolas, monospace';
-    const width = c.measureText(result).width + 30;
+    c.font = 'bold 23px Consolas, monospace';
+    const width = Math.min(room-16, c.measureText(result).width + 30);
     const x = Math.max(8, Math.min(room - width - 12, target.x - width/2));
-    const y = Math.min(height - 125, target.y + target.r * 1.26 + 14);
-    c.fillStyle = '#0a1727f2'; c.fillRect(x,y,width,52);
-    c.strokeStyle = '#9fe3d9a1'; c.strokeRect(x+.5,y+.5,width-1,51);
-    c.font = 'bold 12px Consolas, monospace'; c.fillStyle = '#b2dbd6';
-    c.fillText('ORBITAL SPECTRUM  /  '+progress+'%',x+12,y+17);
-    c.font = 'bold 19px Consolas, monospace'; c.fillStyle = scanner.locked ? '#ffcf90' : '#e1f7f0';
-    c.fillText(result,x+12,y+40); c.restore();
+    const y = Math.max(Math.min(98, height*.15), target.y - target.r * 1.35 - 68);
+    c.fillStyle = '#0a1727f3'; c.fillRect(x,y,width,60);
+    c.strokeStyle = '#9fe3d9a1'; c.strokeRect(x+.5,y+.5,width-1,59);
+    c.font = 'bold 14px Consolas, monospace'; c.fillStyle = '#b2dbd6';
+    c.fillText((progress>=60?'CONTACT RESOLVED':'ORBITAL SPECTRUM')+'  /  '+progress+'%',x+12,y+18);
+    c.font = 'bold 23px Consolas, monospace'; c.fillStyle = scanner.locked ? '#ffcf90' : '#e1f7f0';
+    c.fillText(result,x+12,y+45,width-24);
+    c.fillStyle='#78d8cd'; c.fillRect(x,y+57,width*progress/100,3); c.restore();
 }
 
 export function scanCone(c,s,b,r,p,t){

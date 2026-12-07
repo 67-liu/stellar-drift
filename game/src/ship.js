@@ -162,6 +162,13 @@ function scoutHull(c){
 
 function curvatureWake(c,time,power){
     c.save();c.globalCompositeOperation='screen';
+    if (power) {
+        const wake = c.createLinearGradient(-170,0,-42,0);
+        wake.addColorStop(0,'#486ffc00'); wake.addColorStop(.58,'#5ca7f841'); wake.addColorStop(1,'#85fff77d');
+        c.fillStyle=wake; c.beginPath();
+        c.moveTo(-43,-22); c.quadraticCurveTo(-113,-18,-170,0);
+        c.quadraticCurveTo(-112,18,-43,22); c.closePath(); c.fill();
+    }
     for(let i=0;i<2;i++){
         const phase=(time*(power?1.8:.8)+i*.5)%1;
         c.beginPath();c.ellipse(-51-phase*65,0,10+phase*5,27+phase*12,-.23,0,2*Math.PI);

@@ -1,13 +1,14 @@
 import {quoteTransfer, relayBudget, engageTransfer} from './starmap.js';
-import {archiveYield} from './resources.js';
+import {archiveYield, choiceForecast} from './resources.js';
 import {scanRange, surveyOrbit} from './scanner.js';
 import {cruiseSpeed, reactorModes, surfaceRange} from './physics.js';
 import {bodyArt, TAU} from './textures.js';
 import {wakeCockpitAudio} from './audio.js';
+import {drawSurveyPlate, surveyContact} from './specimens.js';
 
 export function renderReturnMargin(g, viaRelay) {
     const r = g.resources;
-    const reserve = viaRelay ? relayBudget(g) : quoteTransfer(g.ship,g.starMap.haven);
+    const reserve = viaRelay ? relayBudget(g) : quoteTransfer(g.ship,g.starMap.haven,g.approach);
     const fuelLeft = Math.floor(r.fuel) - reserve.fuel, daysLeft = r.cycle - reserve.days;
     byId('return-leg').textContent = viaRelay ? 'AFTER BURNS  /  RELAY → HAVEN' : 'AFTER BURN  /  DIRECT TO HAVEN';
     byId('return-margin').textContent = 'RETURN MARGIN: '+signed(fuelLeft)+' FUEL · '+daysLeft+'d LEFT';
@@ -39,16 +40,20 @@ export class HUD {
 
     showDiscoveryCard(g, body, choices, onChoice) {
         const r = g.resources;
-        this.cardOpen = true; this.cardBody = body;
+        this.cardOpen = true;
         byId('file-id').textContent = 'RECORD '+pad(r.discoveries)+' / 06';
-        byId('record-class').textContent = body.classification.toUpperCase()+'  /  +'+r.shipLog.at(-1).units+' ARCHIVE';
-        byId('discovery-title').textContent = body.name;
+        byId('record-class').textContent = body.name.toUpperCase()+'  /  +'+r.shipLog.at(-1).units+' ARCHIVE';
+        const contact = surveyContact(body);
+        byId('sample-site').textContent = contact.place.toUpperCase() + '  /  SURVEY RECONSTRUCTION';
+        byId('discovery-title').textContent = contact.name;
+        drawSurveyPlate(byId('discovery-icon'), body);
         byId('discovery-text').textContent = body.discovery;
         const viaRelay = choices.some(choice => choice.unlock);
         renderReturnMargin(g, viaRelay);
         choices.forEach((item,index) => {
             const button = byId(index ? 'choice-b' : 'choice-a');
             button.querySelector('strong').textContent = item.text;
+            button.querySelector('.forecast').textContent = choiceForecast(g, item);
             button.querySelector('span').textContent = item.detail;
             button.onclick = () => {
                 if (!this.cardOpen) return;
@@ -61,19 +66,28 @@ export class HUD {
 
     refresh(g) {
         const {resources:r,target:b,scanner,ship,starMap} = g, t = g.frameCount/60;
+        const view = !g.running ? 'debrief' : this.cardOpen ? 'record' : scanner.scanning ? 'scan' : g.mapOpen ? 'atlas' : 'flight';
+        if (document.body.dataset.view !== view) document.body.dataset.view = view;
+        byId('cargo-state').textContent = r.delivered ? 'RECORDER FILED' : starMap.relay.discovered ? 'RECORDER ABOARD'
+            : starMap.relay.locked ? 'SEEKING BEACON' : 'RELAY KEY ACTIVE';
         const values = [[Math.floor(r.fuel),r.fuel/r.maxFuel],[r.cycle+'d',r.cycle/r.departureDays],
             [Math.floor(r.hull)+'%',r.hull/100],[r.discoveries+'/6',r.discoveries/6],[r.archive,r.archive/160]];
         values.forEach(([value,fraction],i) => {
             this.meters[i][0].textContent = value; this.meters[i][1].style.width = Math.min(100,100*fraction)+'%';
         });
-        byId('mode-label').textContent = g.mapOpen ? 'NAVIGATION / STARMAP' : scanner.scanning ? 'SCIENCE / SPECTROMETER'
-            : this.cardOpen ? 'SCIENCE / FIELD RECORD' : 'NAVIGATION / FLIGHT DECK';
+        byId('mode-label').textContent = view === 'debrief' ? 'MISSION RECORD / FLOWN TRACK' : g.mapOpen ? 'NAVIGATION / STARMAP' : scanner.scanning ? 'SCIENCE / SPECTROMETER'
+            : this.cardOpen ? 'SCIENCE / FIELD RECORD' : g.slipTicks && g.burning ? 'GRAVITY ASSIST / FUEL-FREE THRUST' : 'NAVIGATION / FLIGHT DECK';
         byId('sector-title').textContent = g.mapOpen ? 'Sector Atlas' : scanner.scanning ? 'Orbital Scan'
             : this.cardOpen ? 'Discovery Archive' : starMap.sectorAt(ship.x,ship.y).label;
-        const route = g.transfer ?? quoteTransfer(ship,b), distance = surfaceRange(ship,b);
+        const objective = byId('flight-objective');
+        if (view === 'scan') objective.textContent = b.name+' / '+surveyContact(b).place;
+        else if (view === 'flight') objective.textContent = starMap.relay.discovered ? 'Deliver the flight recorder to Haven Prime.'
+            : starMap.relay.locked ? 'Find the beacon that leads to the lost convoy.' : 'Retrieve the recorder from Void Relay.';
+        else objective.textContent = '';
+        const route = g.transfer ?? quoteTransfer(ship,b,g.approach), distance = surfaceRange(ship,b);
         byId('target-id').textContent = 'T-'+pad(b.id); byId('target-name').textContent = b.name;
         byId('target-type').textContent = b.classification;
-        byId('target-hazard').textContent = route.ion ? 'Ion front · −8% hull' : b.hazard;
+        byId('target-hazard').textContent = route.ion ? 'Ion front · −8% hull' : route.skirted ? 'Clears the ion front' : b.hazard;
         byId('target-value').textContent = archiveYield(b)+'x archive · '+b.value;
         byId('target-cost').textContent = route.fuel+' FUEL / '+route.days+' d';
         const lock = scanner.scanning || this.cardOpen;
@@ -82,7 +96,7 @@ export class HUD {
         byId('btn-autopilot').disabled = !g.running || !!g.transfer || lock || b.locked || !route.fuel || !r.canPay(route.fuel,route.days);
         byId('btn-autopilot').title = 'Charge the plotted '+route.fuel+' fuel and '+route.days+' days on departure';
         byId('btn-scan').disabled = !g.running || !!g.transfer || lock || b.locked || b.discovered || distance>scanRange(g);
-        byId('btn-starmap').disabled = lock;
+        byId('btn-starmap').disabled = lock || !g.running;
         byId('btn-starmap').setAttribute('aria-pressed',String(g.mapOpen));
         const probe = byId('btn-probe'), drone = g.probes.active;
         probe.disabled = !g.running || !!g.transfer || lock || g.mapOpen || !!drone || !g.probes.nearest(ship);
@@ -104,29 +118,69 @@ export class HUD {
             }));
         }
         byId('scan-progress').classList.toggle('hidden',!scanner.scanning);
+        this.approaches(g, view);
         if (scanner.scanning) {
             byId('calibrate').disabled = scanner.locked;
             byId('calibrate').textContent = scanner.locked?'RESONANCE LOCK · −1 DAY':scanner.ticks<scanner.retryAt?'MISSED · RETUNE':'SPACE · LOCK AT PEAK';
             byId('scan-percent').textContent = Math.floor(scanner.progress/scanner.scanDuration*100);
-            scanner.renderWaveform(byId('waveform').getContext('2d'),0,0,224,45);
-        }
-        if (this.cardOpen) {
-            const icon=byId('discovery-icon'); instrument(icon.getContext('2d'),icon.width,icon.height,this.cardBody,t,true);
+            const wave = byId('waveform');
+            scanner.renderWaveform(wave.getContext('2d'),0,0,wave.width,wave.height);
         }
         this.atlasBudget(g);
+        if (!g.running && byId('voyage-report').classList.contains('hidden')) this.debrief(g);
         this.radar(g,t);
     }
 
+    approaches(g, view) {
+        const group = byId('approach-options');
+        const direct = (view === 'flight' || view === 'atlas') && !g.transfer && !g.target.locked
+            ? quoteTransfer(g.ship, g.target) : null;
+        const skirt = direct?.ion ? quoteTransfer(g.ship, g.target, 'skirt') : null;
+        group.classList.toggle('hidden', !skirt?.skirted);
+        if (!skirt?.skirted) return;
+        for (const button of group.querySelectorAll('button')) {
+            const cut = button.dataset.approach === 'cut', leg = cut ? direct : skirt;
+            button.setAttribute('aria-pressed', String(button.dataset.approach === g.approach));
+            button.querySelector('span').textContent = leg.fuel + ' F / ' + leg.days + 'd';
+            button.title = cut ? 'Cross the ion front: lose 8% hull.' : 'Clear the ion front with a longer coast and a correction burn.';
+        }
+    }
+
     atlasBudget(g) {
-        const show = g.mapOpen && !g.starMap.relay.locked && g.target===g.starMap.relay;
+        const filed = !g.running && g.resources.delivered && g.starMap.relayPlan;
+        const show = g.mapOpen && (filed || (g.running && !g.starMap.relay.locked && g.target === g.starMap.relay));
         byId('relay-budget').classList.toggle('hidden',!show);
         if (!show) return;
-        const trip = relayBudget(g), fuel = Math.floor(g.resources.fuel);
+        const trip = filed || relayBudget(g), fuel = filed ? trip.available : Math.floor(g.resources.fuel);
+        byId('budget-label').textContent = filed ? 'BEACON FIX / FILED' : 'RELAY KEY / ROUTE OPEN';
+        byId('budget-caption').textContent = filed ? 'PLANNED BURN / FUEL AT DECODE' : 'ROUND TRIP / FUEL ON BOARD';
         byId('budget-total').textContent = trip.fuel+' F / '+fuel+' F';
         byId('budget-total').classList.toggle('deficit',trip.fuel>fuel);
         byId('budget-out').textContent = trip.outbound.fuel+' F · '+trip.outbound.days+'d';
         byId('budget-home').textContent = trip.home.fuel+' F · '+trip.home.days+'d';
-        byId('budget-reserve').textContent = 'RETURN MARGIN '+signed(fuel-trip.fuel)+' F';
+        byId('budget-reserve').textContent = (filed ? 'PLANNED RESERVE ' : 'RETURN MARGIN ') + signed(fuel-trip.fuel)+' F';
+    }
+
+    debrief(g) {
+        const r = g.resources, won = r.isVictory();
+        byId('voyage-report').classList.remove('hidden');
+        byId('report-title').textContent = r.delivered ? 'Recorder delivered' : won ? 'Sector charted' : 'Contact lost';
+        byId('report-story').textContent = r.delivered ? 'Haven has the last convoy’s flight record.' : won ? 'The fleet surveyed all six sites.'
+            : r.hull <= 0 ? 'Hull integrity failed.' : r.fuel <= 0 ? 'The fleet exhausted its fuel.' : 'The survey window closed.';
+        byId('report-archive').textContent = r.archive;
+        const entries = byId('report-sites');
+        for (const item of r.shipLog) {
+            const row = document.createElement('li'), value = document.createElement('b');
+            value.textContent = '+' + item.units;
+            row.append(document.createTextNode(item.body), value); entries.append(row);
+        }
+        const ledger = byId('report-ledger');
+        const burned = r.burns.reduce((sum, leg) => sum + leg.fuel, 0);
+        for (const [label, value] of [['Surveyed', r.discoveries + ' / 6 sites'], ['Transfer burns', r.burns.length + ' · ' + burned + ' F'],
+            ['Fuel remaining', Math.floor(r.fuel) + ' F'], ['Time remaining', r.cycle + 'd']]) {
+            const term = document.createElement('dt'), detail = document.createElement('dd');
+            term.textContent = label; detail.textContent = value; ledger.append(term, detail);
+        }
     }
 
     radar(g,t){
@@ -147,9 +201,9 @@ const byId = id => document.getElementById(id);
 const pad = n => String(n).padStart(2,'0');
 const signed = n => n > 0 ? '+'+n : String(n);
 
-function instrument(ctx,w,h,body,time,large=false){
+function instrument(ctx,w,h,body,time){
     ctx.clearRect(0,0,w,h);ctx.strokeStyle='#9cc9c644';ctx.lineWidth=1;
-    const x=w/2,y=h*.48,r=large?62:body.type==='gas-giant'?30:42;
+    const x=w/2,y=h*.48,r=body.type==='gas-giant'?30:42;
     ctx.setLineDash([2,6]);ctx.beginPath();ctx.arc(x,y,r*1.32,0,TAU);ctx.stroke();ctx.setLineDash([]);
     for(let i=0;i<4;i++){
         ctx.save();ctx.translate(x,y);ctx.rotate(i*TAU/4);
@@ -164,16 +218,16 @@ export function bindFlightControls(g, canvas) {
     const scan = action(() => surveyOrbit(g));
     const probe = action(() => g.probes.launch(g));
     const atlas = action(() => {
-        if (g.hud.cardOpen || g.scanner.scanning) return;
+        if (!g.running || g.hud.cardOpen || g.scanner.scanning) return;
         g.mapOpen = !g.mapOpen; g.hover = g.pointer = null; g.keys = {};
     });
     const selectMode = key => {
         if (g.running && !g.transfer) { g.reactor = reactorModes[key]; g.display(); }
     };
-    canvas.addEventListener('pointermove', e => { g.pointer = {x:e.clientX, y:e.clientY}; });
-    canvas.addEventListener('pointerleave', () => { g.pointer = g.hover = null; });
+    canvas.addEventListener('pointermove', e => { g.pointer = {x:e.clientX, y:e.clientY}; g.repaint = true; });
+    canvas.addEventListener('pointerleave', () => { g.pointer = g.hover = null; g.repaint = true; });
     canvas.addEventListener('pointerdown', e => {
-        if (g.hud.cardOpen || g.scanner.scanning || g.transfer) return;
+        if (!g.running || g.hud.cardOpen || g.scanner.scanning || g.transfer) return;
         const body = g.renderer.pick(e.clientX, e.clientY);
         if (body) { g.target = body; g.display(); }
     });
@@ -187,6 +241,12 @@ export function bindFlightControls(g, canvas) {
     for (const button of document.querySelectorAll('[data-reactor]')) {
         button.addEventListener('click', () => selectMode(button.dataset.reactor));
     }
+    for (const button of document.querySelectorAll('[data-approach]')) {
+        button.addEventListener('click', action(() => {
+            if (g.running && !g.transfer && !g.scanner.scanning && !g.hud.cardOpen) g.approach = button.dataset.approach;
+        }));
+    }
+    byId('relaunch').addEventListener('click', () => location.reload());
     document.addEventListener('keydown', e => {
         if (g.hud.cardOpen && e.code === 'Space' && e.target.closest?.('button')) return;
         if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();

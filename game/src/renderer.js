@@ -4,6 +4,7 @@ import {projectSector, drawSectorRings, labelSectorYields, drawAtlasCourse, draw
 import {drawIonStorm, labelIonStorm} from './hazards.js';
 import {drawReconProbe} from './probes.js';
 import {scanCone, drawResonanceReadout} from './scanner.js';
+import {scanInterior} from './specimens.js';
 
 export function frameFleetCamera(g, room, h, zoom) {
     const scanning = g.scanner.scanning, card = g.hud.cardOpen;
@@ -26,6 +27,7 @@ export class Renderer {
         this.fleet = new SurveyFleet();
         this.art = bakeSurveySky();
         this.hits = [];
+        this.captionHits = [];
     }
 
     render(g) {
@@ -34,7 +36,7 @@ export class Renderer {
         const room = document.getElementById('tactical-panel').offsetLeft;
         const scale = Math.min(w/1280, h/800);
         const scanning = g.scanner.scanning, card = g.hud.cardOpen, atlas = g.mapOpen;
-        const zoom = scale * (scanning || card ? 1.65 : 1);
+        const zoom = scale * (scanning ? 1.91 : card ? 1.65 : 1);
         const ship = frameFleetCamera(g, room, h, zoom);
         const origin = {x:room*.48, y:h*.507}, radius = Math.min(room*.35,h*.311);
         const map = g.starMap;
@@ -47,6 +49,7 @@ export class Renderer {
         const target = items.find(p => p.body === g.target);
         const hover = g.pointer && !scanning && !card ? this.pick(g.pointer.x,g.pointer.y) : null;
         this.canvas.style.cursor = hover ? 'pointer' : '';
+        this.captionHits = [];
         this.drawSky(g);
         const sun = project(map.center);
         if (atlas) drawSectorRings(c,origin,radius);
@@ -63,6 +66,7 @@ export class Renderer {
         for (const p of items) {
             if (p.x < -p.r*2 || p.x > w+p.r*2 || p.y < 40-p.r || p.y > h+p.r) continue;
             bodyArt(c,p.body,p.x,p.y,p.r,t);
+            if (scanning && p === target) scanInterior(c,p,g.scanner);
             if ((p===target || p.body===hover) && !card) lock(c,p.x,p.y,p.r,t);
             if (card || scanning || routes.some(route => route.p === p)) continue;
             this.labelSite(p,target,atlas,room,origin);
@@ -78,7 +82,10 @@ export class Renderer {
             drawReconProbe(c,g.probes,project,t);
         }
         this.fleet.draw(c,g,ship,target,project,scanCone);
-        for (const route of routes) drawRouteCaption(c,route,room,h);
+        for (const route of routes) {
+            const hit = drawRouteCaption(c,route,room,h);
+            if (hit) this.captionHits.push(hit);
+        }
         if (scanning) drawResonanceReadout(c,g.scanner,target,room,h);
     }
 
@@ -104,7 +111,7 @@ export class Renderer {
             text(c,(body.discovered?'◆ ':'')+body.name.toUpperCase(),tx,ly-3,p===selected?'#ffd09b':'#e2e6e1',atlas?14:12);
         }
         if (atlas && body.type === 'station') {
-            text(c,body.locked?'ENCRYPTED':'4x ARCHIVE · OPEN',tx,ly+13,body.locked?'#aeb9c5':'#ffbd78',12);
+            text(c,body.locked?'ENCRYPTED':body.discovered?'4x ARCHIVE · RECOVERED':'4x ARCHIVE · OPEN',tx,ly+14,body.locked?'#aeb9c5':'#ffbd78',13);
         }
         c.restore();
     }
@@ -136,8 +143,13 @@ export class Renderer {
         this.c.setTransform(dpr,0,0,dpr,0,0);
     }
 
+    viewportChanged() {
+        return this.w !== this.canvas.clientWidth || this.h !== this.canvas.clientHeight || this.dpr !== (window.devicePixelRatio || 1);
+    }
+
     pick(x,y) {
-        return this.hits.find(p => Math.hypot(x-p.x,y-p.y) < Math.max(18,p.r*1.25))?.body;
+        const caption = this.captionHits.find(p => x>=p.x && x<=p.x+p.w && y>=p.y && y<=p.y+p.h);
+        return caption?.body ?? this.hits.find(p => Math.hypot(x-p.x,y-p.y) < Math.max(18,p.r*1.25))?.body;
     }
 }
 

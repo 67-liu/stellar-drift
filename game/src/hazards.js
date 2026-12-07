@@ -2,16 +2,66 @@ import {surfaceRange} from './physics.js';
 import {surface, stroke, polygon, TAU} from './textures.js';
 
 export function insideIonStorm(point) {
+    const p = stormCoordinates(point);
+    return p.x*p.x + p.y*p.y <= 1;
+}
+
+function stormCoordinates(point) {
     const dx = point.x - ionStorm.x, dy = point.y - ionStorm.y;
-    const across = (dx * Math.cos(ionStorm.angle) + dy * Math.sin(ionStorm.angle)) / ionStorm.width;
-    const along = (dy * Math.cos(ionStorm.angle) - dx * Math.sin(ionStorm.angle)) / ionStorm.length;
-    return across * across + along * along <= 1;
+    return {x:(dx*stormCos + dy*stormSin) / ionStorm.width, y:(dy*stormCos - dx*stormSin) / ionStorm.length};
+}
+
+// In storm coordinates the front is a unit circle. On a quadratic flight path
+// distance squared is quartic: testing its extrema catches even a grazing entry.
+export function courseEntersIonStorm(course) {
+    const start = stormCoordinates(course.start), bend = stormCoordinates(course.bend), end = stormCoordinates(course.end);
+    if (Math.min(start.x,bend.x,end.x)>1 || Math.max(start.x,bend.x,end.x)<-1 ||
+        Math.min(start.y,bend.y,end.y)>1 || Math.max(start.y,bend.y,end.y)<-1) return false;
+    const ax = start.x - 2*bend.x + end.x, ay = start.y - 2*bend.y + end.y;
+    const bx = 2*(bend.x-start.x), by = 2*(bend.y-start.y);
+    const a = 2*(ax*ax+ay*ay), b = 3*(ax*bx+ay*by);
+    const c = bx*bx+by*by+2*(ax*start.x+ay*start.y), d = bx*start.x+by*start.y;
+    const slope = t => ((a*t+b)*t+c)*t+d;
+    const insideAt = t => ((ax*t+bx)*t+start.x)**2 + ((ay*t+by)*t+start.y)**2 <= 1+1e-10;
+    const cuts = [0,1], split = t => { if (t>0 && t<1) cuts.push(t); };
+    if (a>1e-12) {
+        const disc = b*b - 3*a*c;
+        if (disc>0) { split((-b-Math.sqrt(disc))/(3*a)); split((-b+Math.sqrt(disc))/(3*a)); }
+    } else if (Math.abs(b)>1e-12) split(-c/(2*b));
+    cuts.sort((x,y) => x-y);
+    let wasInside = insideAt(0);
+    for (let i=1; i<cuts.length; i++) {
+        let lo=cuts[i-1], hi=cuts[i];
+        const lowSlope=slope(lo);
+        // The distance derivative is monotone between these cuts, hence at most one root.
+        if (lowSlope*slope(hi)<0) {
+            for (let n=0; n<32; n++) {
+                const mid=(lo+hi)/2;
+                if (lowSlope*slope(mid)>0) lo=mid; else hi=mid;
+            }
+            const atTurn=insideAt((lo+hi)/2);
+            if (atTurn && !wasInside) return true;
+            wasInside=atTurn;
+        }
+        const atEnd=insideAt(cuts[i]);
+        if (atEnd && !wasInside) return true;
+        wasInside=atEnd;
+    }
+    return false;
+}
+
+function crossesStormSegment(start, end) {
+    const a=stormCoordinates(start), b=stormCoordinates(end);
+    const dx=b.x-a.x, dy=b.y-a.y, span=dx*dx+dy*dy;
+    if (!span) return false;
+    const t=Math.max(0,Math.min(1,-(a.x*dx+a.y*dy)/span));
+    return (a.x+t*dx)**2 + (a.y+t*dy)**2 <= 1;
 }
 
 export function updateFlightHazards(g, previous) {
     const state = g.hazards, ship = g.ship;
     const inside = insideIonStorm(ship);
-    if (inside && !state.inStorm) {
+    if (!state.inStorm && (inside || crossesStormSegment(previous,ship))) {
         g.resources.hull = Math.max(0, g.resources.hull - ionStorm.damage);
         g.log('Ion front crossed · −' + ionStorm.damage + '% hull.');
     }
@@ -38,6 +88,7 @@ export function updateFlightHazards(g, previous) {
 }
 
 export const ionStorm = {x: 562, y: 420, width: 32, length: 91, angle: .51, damage: 8};
+const stormCos = Math.cos(ionStorm.angle), stormSin = Math.sin(ionStorm.angle);
 
 export function advanceFlightWeather(g) {
     const h = g.hazards, r = g.resources;
@@ -56,11 +107,16 @@ export function drawIonStorm(c, project, zoom, time) {
     const p = project(ionStorm), w = ionStorm.width, h = ionStorm.length;
     c.save(); c.translate(p.x, p.y); c.scale(zoom, zoom); c.rotate(ionStorm.angle);
     c.beginPath(); c.ellipse(0,0,w,h,0,0,TAU);
-    c.fillStyle='#a776a923'; c.fill();
+    c.fillStyle='#40274b79'; c.fill();
     stormSprite ??= bakeStormCloud();
     c.drawImage(stormSprite,-w*1.32,-h*1.15,w*2.64,h*2.30);
     c.beginPath(); c.ellipse(0,0,w,h,0,0,TAU);
-    c.strokeStyle='#f0bd9b79'; c.setLineDash([4,8]); c.lineWidth=1; c.stroke(); c.setLineDash([]);
+    c.strokeStyle='#eab6baab'; c.setLineDash([5,7]); c.lineWidth=1.25; c.stroke(); c.setLineDash([]);
+    c.save(); c.clip();
+    for (let y=-h; y<h; y+=19) {
+        stroke(c,[[-w,y+17],[w,y-16]],'#eda6d527',1.3);
+    }
+    c.restore();
     const pulse = .65 + .25 * Math.sin(time*1.9);
     c.globalAlpha=pulse;
     for (const side of [-1,1]) {
@@ -78,7 +134,7 @@ export function labelIonStorm(c, project, zoom, width, height) {
     const p = project(ionStorm), x = p.x + 3 * zoom, y = p.y - 88 * zoom;
     if (x < 85 || x > width - 85 || y < 170 || y > height - 130) return;
     c.save(); c.font = 'bold 13px Consolas, monospace';
-    const title = 'ION STORM ZONE', w = c.measureText(title).width + 30;
+    const title = 'ION STORM ZONE · −'+ionStorm.damage+'% HULL', w = c.measureText(title).width + 30;
     c.fillStyle = '#24182de8'; c.strokeStyle = '#db9f9880';
     c.fillRect(x - w/2, y - 18, w, 25); c.strokeRect(x - w/2, y - 18, w, 25);
     polygon(c, [[x-w/2+8, y],[x-w/2+12,y-8],[x-w/2+16,y]], '#ffbb85');
@@ -108,7 +164,7 @@ function bakeStormCloud() {
         image.data[i]=130+115*heat;
         image.data[i+1]=63+120*heat;
         image.data[i+2]=187+42*grain-60*heat;
-        image.data[i+3]=Math.min(185,Math.pow(mass,1.25)*(32+167*grain)*(.48+.7*vein));
+        image.data[i+3]=Math.min(216,Math.pow(mass,1.15)*(49+191*grain)*(.58+.7*vein));
     }
     ctx.putImageData(image,0,0); return canvas;
 }
