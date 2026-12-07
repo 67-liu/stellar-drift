@@ -1,19 +1,19 @@
 // Audio system using Web Audio API
 
+export function wakeCockpitAudio(audio) {
+    try {
+        audio.ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+        audio.enabled = true;
+        if (audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
+    } catch {
+        audio.enabled = false;
+    }
+}
+
 export class Audio {
     constructor() {
         this.ctx = null;
         this.enabled = false;
-    }
-
-    init() {
-        if (this.ctx) return;
-        try {
-            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-            this.enabled = true;
-        } catch (e) {
-            console.warn('Web Audio not available');
-        }
     }
 
     playThrust() {

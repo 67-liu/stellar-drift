@@ -1,5 +1,93 @@
-import {surface} from './textures.js';
-import {polygon} from '../planet-renderer.js';
+import {surface, polygon} from './textures.js';
+
+export function drawCurvatureRing(c,front,time,thrust,overload,color){
+    c.save();c.translate(-33,0);c.rotate(-.23);
+    const start=front?-Math.PI/2:Math.PI/2, end=start+Math.PI;
+    const arc=(rx,ry,a,b,ink,width)=>{
+        c.beginPath();c.ellipse(0,0,rx,ry,0,a,b);c.strokeStyle=ink;c.lineWidth=width;c.stroke();
+    };
+    if(!front&&thrust){
+        c.save();c.scale(1,1.75);
+        const glow=c.createRadialGradient(0,0,1,0,0,27);
+        glow.addColorStop(0,overload?'#dcfffac9':'#bdfff870');glow.addColorStop(.55,'#65f6ea4a');glow.addColorStop(1,'#65f6ea00');
+        c.fillStyle=glow;c.fillRect(-28,-28,56,56);c.restore();
+    }
+    arc(16,37,start,end,'#344a59',8);
+    for(let i=0;i<10;i++){
+        const a=start+i*Math.PI/10,b=a+Math.PI/10-.037;
+        arc(16.4,37.4,a,b,i%3===0?'#9eaeae':'#687b88',5.3);
+        arc(18,39,a+.04,b-.04,'#b8c3bc',.95);
+        if(i%2===0){
+            const m=a+.14,x=17*Math.cos(m),y=39*Math.sin(m);
+            c.save();c.translate(x,y);c.rotate(Math.atan2(39*Math.cos(m),-17*Math.sin(m)));
+            panel(c,'#536878',[[-4,-2.5],[3,-2.5],[4,-1],[3,2.5],[-4,2]]);
+            c.fillStyle='#ffd69c';c.fillRect(-1.9,-2.4,3.5,1.5);c.restore();
+        }
+    }
+    const flux=overload?3.6:thrust?2.7:1.7;
+    c.shadowBlur=overload?10:4;c.shadowColor='#51e9ed';
+    arc(13,33,start,end,'#62f0ed',flux);
+    arc(13,33,start,end,overload?'#efffff':color,1.1);
+    for(let i=0;i<4;i++){
+        const a=start+((time*.7+i*.25)%1)*Math.PI;
+        arc(14,34,a,Math.min(end,a+.09),'#eaffff',1.6);
+    }
+    c.restore();
+}
+
+// Render-only attitude damping also works when the player turns in place.
+// Moving formations use the fixed-step flight track, so capture and high-refresh displays agree.
+export class SurveyFleet {
+    constructor(){this.heading=null;this.frame=null}
+
+    draw(c,g,center,target,project,drawCone){
+        const scanning=g.scanner.isScanning();
+        const progress=scanning?g.scanner.progress/g.scanner.scanDuration:0;
+        const spread=Math.min(1,progress*6);
+        const bearing=Math.atan2(target.y-center.y,target.x-center.x);
+        const angle=turnToward(g.ship.angle,bearing,spread);
+        const lead={...center,angle};
+        const tracks=[[],[],[]];
+        let lag;
+        for(const sample of g.shipTrail){
+            const p={...project(sample),angle:sample.heading};
+            lag=turnToward(lag??p.angle,p.angle,.16);
+            tracks[0].push(local(p,exhaustPlane,0));
+            for(const [index,side] of [[1,-1],[2,1]]){
+                const escort=wing(p,lag,side,0);
+                tracks[index].push(local(escort,exhaustPlane*escortScale,0));
+            }
+        }
+        const dt=this.frame===null?60:Math.max(0,g.frameCount-this.frame);
+        // Decayed trail samples can outlive a stopped ship.
+        const moving=g.shipTrail.at(-1);
+        const current=moving&&Math.hypot(moving.x-g.ship.x,moving.y-g.ship.y)<.01;
+        const goal=current&&!scanning?lag:angle;
+        this.heading=current&&!scanning?goal:turnToward(this.heading??goal,goal,1-Math.exp(-dt/6));
+        this.frame=g.frameCount;
+        const formationHeading=g.hud.cardOpen?angle:turnToward(this.heading,angle,spread);
+        const escorts=[-1,1].map(side=>wing(lead,formationHeading,side,spread));
+        for(let i=0;i<tracks.length;i++)ribbon(c,tracks[i],i===0?4.4:1.7);
+        if(scanning){
+            const aperture=local(lead,63,0);
+            drawCone(c,aperture,target,target.r,progress,g.frameCount/60);
+            for(const [i,escort] of escorts.entries()){
+                const side=i===0?-1:1;
+                const hit=local({...target,angle:bearing},-target.r*.65,side*target.r*.62);
+                const aim=Math.atan2(hit.y-escort.y,hit.x-escort.x);
+                escort.angle=turnToward(escort.angle,aim,spread);
+                const from=local(escort,62*escortScale,0);
+                c.save();c.globalCompositeOperation='screen';
+                c.beginPath();c.moveTo(from.x,from.y);c.lineTo(hit.x,hit.y);
+                c.strokeStyle='#69dbe03d';c.lineWidth=3;c.stroke();
+                c.strokeStyle='#adfff0b0';c.lineWidth=.95;c.stroke();
+                c.fillStyle='#c8fff3';c.fillRect(hit.x-1.2,hit.y-1.2,2.4,2.4);c.restore();
+            }
+        }
+        for(const escort of escorts)ship(c,escort,false,g.burning,g.frameCount/60,g.reactor,g.overload);
+        ship(c,lead,true,g.burning,g.frameCount/60,g.reactor,g.overload);
+    }
+}
 
 const escortScale = .45;
 const exhaustPlane = -57;
@@ -72,41 +160,6 @@ function scoutHull(c){
     c.fillStyle='#ffd499';c.fillRect(-8,2,14,1.5);
 }
 
-function curvatureRing(c,front,time,thrust,overload,color){
-    c.save();c.translate(-33,0);c.rotate(-.23);
-    const start=front?-Math.PI/2:Math.PI/2, end=start+Math.PI;
-    const arc=(rx,ry,a,b,ink,width)=>{
-        c.beginPath();c.ellipse(0,0,rx,ry,0,a,b);c.strokeStyle=ink;c.lineWidth=width;c.stroke();
-    };
-    if(!front&&thrust){
-        c.save();c.scale(1,1.75);
-        const glow=c.createRadialGradient(0,0,1,0,0,27);
-        glow.addColorStop(0,overload?'#dcfffac9':'#bdfff870');glow.addColorStop(.55,'#65f6ea4a');glow.addColorStop(1,'#65f6ea00');
-        c.fillStyle=glow;c.fillRect(-28,-28,56,56);c.restore();
-    }
-    arc(16,37,start,end,'#344a59',8);
-    for(let i=0;i<10;i++){
-        const a=start+i*Math.PI/10,b=a+Math.PI/10-.037;
-        arc(16.4,37.4,a,b,i%3===0?'#9eaeae':'#687b88',5.3);
-        arc(18,39,a+.04,b-.04,'#b8c3bc',.95);
-        if(i%2===0){
-            const m=a+.14,x=17*Math.cos(m),y=39*Math.sin(m);
-            c.save();c.translate(x,y);c.rotate(Math.atan2(39*Math.cos(m),-17*Math.sin(m)));
-            panel(c,'#536878',[[-4,-2.5],[3,-2.5],[4,-1],[3,2.5],[-4,2]]);
-            c.fillStyle='#ffd69c';c.fillRect(-1.9,-2.4,3.5,1.5);c.restore();
-        }
-    }
-    const flux=overload?3.6:thrust?2.7:1.7;
-    c.shadowBlur=overload?10:4;c.shadowColor='#51e9ed';
-    arc(13,33,start,end,'#62f0ed',flux);
-    arc(13,33,start,end,overload?'#efffff':color,1.1);
-    for(let i=0;i<4;i++){
-        const a=start+((time*.7+i*.25)%1)*Math.PI;
-        arc(14,34,a,Math.min(end,a+.09),'#eaffff',1.6);
-    }
-    c.restore();
-}
-
 function curvatureWake(c,time,power){
     c.save();c.globalCompositeOperation='screen';
     for(let i=0;i<2;i++){
@@ -141,13 +194,13 @@ function ship(c,pose,flagship,thrust,time,mode,overload){
     if(flagship){
         cruiser??=bake(cruiserHull);
         if(thrust)curvatureWake(c,time,overload);
-        curvatureRing(c,false,time,thrust,overload,mode.color);
+        drawCurvatureRing(c,false,time,thrust,overload,mode.color);
         for(const y of [-11,0,11])exhaust(c,y,time,thrust);
     }else{
         scout??=bake(scoutHull);for(const y of [-14,14])exhaust(c,y,time,thrust);
     }
     c.drawImage(flagship?cruiser:scout,-61,-30,136,60);
-    if(flagship)curvatureRing(c,true,time,thrust,overload,mode.color);
+    if(flagship)drawCurvatureRing(c,true,time,thrust,overload,mode.color);
     c.fillStyle=mode.color;c.shadowColor=mode.color;c.shadowBlur=5;
     for(const side of [-1,1])c.fillRect(32,side*13,8,1.8);
     c.restore();
@@ -186,56 +239,9 @@ function ribbon(c,samples,width){
     c.restore();
 }
 
-// Render-only attitude damping also works when the player turns in place.
-// Moving formations use the fixed-step flight track, so capture and high-refresh displays agree.
-export class SurveyFleet {
-    constructor(){this.heading=null;this.frame=null}
-
-    draw(c,g,center,target,project,drawCone){
-        const scanning=g.scanner.isScanning();
-        const progress=scanning?g.scanner.progress/g.scanner.scanDuration:0;
-        const spread=Math.min(1,progress*6);
-        const bearing=Math.atan2(target.y-center.y,target.x-center.x);
-        const angle=turnToward(g.ship.angle,bearing,spread);
-        const lead={...center,angle};
-        const tracks=[[],[],[]];
-        let lag;
-        for(const sample of g.shipTrail){
-            const p={...project(sample),angle:sample.heading};
-            lag=turnToward(lag??p.angle,p.angle,.16);
-            tracks[0].push(local(p,exhaustPlane,0));
-            for(const [index,side] of [[1,-1],[2,1]]){
-                const escort=wing(p,lag,side,0);
-                tracks[index].push(local(escort,exhaustPlane*escortScale,0));
-            }
-        }
-        const dt=this.frame===null?60:Math.max(0,g.frameCount-this.frame);
-        // Decayed trail samples can outlive a stopped ship.
-        const moving=g.shipTrail.at(-1);
-        const current=moving&&Math.hypot(moving.x-g.ship.x,moving.y-g.ship.y)<.01;
-        const goal=current&&!scanning?lag:angle;
-        this.heading=current&&!scanning?goal:turnToward(this.heading??goal,goal,1-Math.exp(-dt/6));
-        this.frame=g.frameCount;
-        const formationHeading=g.hud.cardOpen?angle:turnToward(this.heading,angle,spread);
-        const escorts=[-1,1].map(side=>wing(lead,formationHeading,side,spread));
-        for(let i=0;i<tracks.length;i++)ribbon(c,tracks[i],i===0?4.4:1.7);
-        if(scanning){
-            const aperture=local(lead,63,0);
-            drawCone(c,aperture,target,target.r,progress,g.frameCount/60);
-            for(const [i,escort] of escorts.entries()){
-                const side=i===0?-1:1;
-                const hit=local({...target,angle:bearing},-target.r*.65,side*target.r*.62);
-                const aim=Math.atan2(hit.y-escort.y,hit.x-escort.x);
-                escort.angle=turnToward(escort.angle,aim,spread);
-                const from=local(escort,62*escortScale,0);
-                c.save();c.globalCompositeOperation='screen';
-                c.beginPath();c.moveTo(from.x,from.y);c.lineTo(hit.x,hit.y);
-                c.strokeStyle='#69dbe03d';c.lineWidth=3;c.stroke();
-                c.strokeStyle='#adfff0b0';c.lineWidth=.95;c.stroke();
-                c.fillStyle='#c8fff3';c.fillRect(hit.x-1.2,hit.y-1.2,2.4,2.4);c.restore();
-            }
-        }
-        for(const escort of escorts)ship(c,escort,false,g.burning,g.frameCount/60,g.reactor,g.overload);
-        ship(c,lead,true,g.burning,g.frameCount/60,g.reactor,g.overload);
-    }
+export function recordFlightTrail(g) {
+    if (Math.hypot(g.ship.vx, g.ship.vy) > .45) {
+        g.shipTrail.push({x: g.ship.x, y: g.ship.y, heading: g.ship.angle});
+        if (g.shipTrail.length > 72) g.shipTrail.shift();
+    } else if (g.shipTrail.length) g.shipTrail.shift();
 }

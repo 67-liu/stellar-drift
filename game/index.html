@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en" translate="no">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><link rel="preload" href="src/survey-materials.bin" as="fetch" crossorigin><title>Stellar Drift · Survey Bridge</title><link rel="stylesheet" href="styles.css"></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Stellar Drift · Survey Bridge</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preload" href="src/survey-materials.bin" as="fetch" crossorigin>
+</head>
 <body>
 <canvas id="gameCanvas" aria-label="Flight deck. Select a body to plot its course."></canvas>
 <header id="status-bar" class="glass">
@@ -11,11 +18,18 @@
 <main id="flight-region">
   <div class="scene-title"><span id="mode-label">FLIGHT DECK</span><h1 id="sector-title">Amber Frontier</h1></div>
   <section id="mission-log" class="glass"><div class="panel-label"><i></i> SHIP'S LOG</div><div id="log-content" role="log"></div></section>
+  <section id="relay-budget" class="glass hidden" aria-label="Void Relay return budget">
+    <div class="panel-label"><i></i> RELAY KEY / ROUTE OPEN</div>
+    <h2>Void Relay</h2><small>ROUND TRIP / FUEL ON BOARD</small><strong id="budget-total"></strong>
+    <dl><dt>Out to relay</dt><dd id="budget-out"></dd><dt>Home to Haven</dt><dd id="budget-home"></dd></dl>
+    <b id="budget-reserve"></b>
+  </section>
   <div id="radar-system"><canvas id="radarCanvas" width="156" height="156"></canvas><span>PROXIMITY RADAR</span></div>
   <section id="discovery-card" class="glass hidden" role="dialog" aria-labelledby="discovery-title">
     <div class="file-head"><span>DISCOVERY RECORD</span><b id="file-id"></b></div>
+    <div class="return-readout"><small id="return-leg"></small><b id="return-margin"></b></div>
     <div class="record"><canvas id="discovery-icon" width="196" height="196"></canvas><div><small id="record-class"></small><h2 id="discovery-title"></h2><p id="discovery-text"></p></div></div>
-    <div class="choice-buttons"><button id="choice-a"></button><button id="choice-b"></button></div>
+    <div class="choice-buttons"><button id="choice-a"><strong></strong><span></span></button><button id="choice-b"><strong></strong><span></span></button></div>
   </section>
 </main>
 <aside id="tactical-panel" class="glass">

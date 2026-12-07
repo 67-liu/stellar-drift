@@ -10,19 +10,20 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 const screenshotDir = join(here, 'screenshots');
 const screenshotByteLimit = 256 * 1024;
+const captureByteLimit = 245 * 1024;
 const dossierByteLimit = 1536 * 1024;
 
 const screenshots = readdirSync(screenshotDir, { withFileTypes: true });
-if (screenshots.length < 3 || screenshots.length > 4) {
-  throw new Error(`Expected 3 or 4 screenshots, found ${screenshots.length}.`);
+if (screenshots.length !== 4) {
+  throw new Error(`Expected four bridge screenshots, found ${screenshots.length}.`);
 }
 for (const shot of screenshots) {
   if (!shot.isFile() || !/^[^.].*\.(?:jpe?g|png)$/i.test(shot.name)) {
     throw new Error(`Expected a JPEG or PNG screenshot file: ${shot.name}`);
   }
   const size = lstatSync(join(screenshotDir, shot.name)).size;
-  if (size > screenshotByteLimit) {
-    throw new Error(`Screenshot ${shot.name} is ${size} bytes, over the ${screenshotByteLimit}-byte limit.`);
+  if (size > captureByteLimit) {
+    throw new Error(`Screenshot ${shot.name} is ${size} bytes, over the ${captureByteLimit}-byte capture limit.`);
   }
 }
 
