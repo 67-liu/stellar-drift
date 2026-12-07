@@ -1,3 +1,5 @@
+import {drawHavenGlobe} from './haven-globe.js';
+
 // Deterministic, CPU-generated materials. All samples and all caches stay local.
 
 export async function loadMaterialBank(){
@@ -189,9 +191,11 @@ export function bodyArt(c,body,x,y,r,time=0) {
         const halo=c.createRadialGradient(0,0,r*.86,0,0,r*1.19);
         halo.addColorStop(0,body.color+'36'); halo.addColorStop(1,body.color+'00');
         c.fillStyle=halo;c.fillRect(-1.2*r,-1.2*r,2.4*r,2.4*r);
-        c.drawImage(maps[body.type],-r,-r,2*r,2*r);
-        if(body.type==='terrestrial'){
-            c.save();c.rotate(time*.017);c.drawImage(maps.clouds,-r,-r,2*r,2*r);c.restore();
+        if(body.type!=='terrestrial' || !drawHavenGlobe(c,0,0,r)) {
+            c.drawImage(maps[body.type],-r,-r,2*r,2*r);
+            if(body.type==='terrestrial'){
+                c.save();c.rotate(time*.017);c.drawImage(maps.clouds,-r,-r,2*r,2*r);c.restore();
+            }
         }
         if(body.type==='ocean'){
             c.save(); c.rotate(-.27);

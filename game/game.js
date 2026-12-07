@@ -1,6 +1,5 @@
+import {installBridgeActivities, loadBridgeArt} from './src/bridge.js';
 import {newRescue, receivePortLight} from './src/echo.js';
-import {loadHarborExposure} from './src/port-light.js';
-import {EchoReceiver} from './src/echo-view.js';
 import {StarMap, quoteTransfer, advanceTransfer} from './src/starmap.js';
 import {ExpeditionBudget, checkMissionReturn} from './src/resources.js';
 import {updateFlightHazards, advanceFlightWeather} from './src/hazards.js';
@@ -11,7 +10,7 @@ import {recordFlightTrail} from './src/ship.js';
 import {Audio} from './src/audio.js';
 import {Renderer} from './src/renderer.js';
 import {HUD, bindFlightControls} from './src/hud.js';
-import {loadMaterialBank, prepareOrbitalArt} from './src/textures.js';
+import {prepareOrbitalArt} from './src/textures.js';
 
 export function runFlightFrame(now) {
     if (last !== null) accumulator += Math.min(150, now - last);
@@ -20,8 +19,10 @@ export function runFlightFrame(now) {
         step();
         accumulator -= fixedStep;
     }
-    if (game.echo.open) {
-        game.echoView.paint(game);
+    if (game.echo.open || game.landing.open || game.migration.open) {
+        if(game.echo.open)game.echoView.paint(game);
+        if(game.migration.open)game.migration.paint(game);
+        if(game.landing.open)game.landing.paintArrival(game);
         requestAnimationFrame(runFlightFrame);
         return;
     }
@@ -41,6 +42,8 @@ export function runFlightFrame(now) {
 
 export function step() {
     const g = game;
+    if (g.landing.open) {g.landing.stepArrival();return;}
+    if (g.migration.open) {g.migration.step(g);return;}
     if (g.echo.open) {
         if (g.echo.playing) g.echo.frame=(g.echo.frame+1)%481;
         return;
@@ -67,6 +70,7 @@ export function step() {
     detectEmberCarrier(g);
     receivePortLight(g);
     checkMissionReturn(g);
+    g.landing.afterFlight(g);
     if (g.echo.returningToScope && !g.transfer) {
         g.echo.returningToScope=false;
         g.echoView.open(g);
@@ -98,14 +102,14 @@ function launchExpedition(renderer, hud) {
     const home = quoteTransfer(g.ship, starMap.haven);
     g.log('Haven fuel port · ' + home.fuel + ' F / ' + home.days + 'd.');
     g.log('Kestrel Quay went dark · two drifting contacts.');
-    g.echoView=new EchoReceiver(g);
+    installBridgeActivities(g);
     return g;
 }
 
 const canvas = document.getElementById('gameCanvas');
 const fixedStep = 1000 / 60;
 let last = null, accumulator = 0, lastHudFrame = 0;
-await Promise.all([loadMaterialBank(),loadHarborExposure()]);
+await loadBridgeArt();
 prepareOrbitalArt();
 export const game = launchExpedition(new Renderer(canvas), new HUD());
 bindFlightControls(game, canvas);

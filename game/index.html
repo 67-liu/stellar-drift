@@ -15,6 +15,7 @@
   <div id="meters"></div>
   <div class="uplink"><i></i><span id="cargo-state"></span></div>
 </header>
+<button id="wake-call" hidden title="Follow the living migration [G]">Follow the sailwhale ↗</button>
 <main id="flight-region">
   <div class="scene-title"><span id="mode-label">FLIGHT DECK</span><h1 id="sector-title">Amber Frontier</h1><p id="flight-objective"></p>
     <button id="echo-open"><canvas id="echo-preview" width="160" height="77" aria-hidden="true"></canvas><span><strong id="echo-open-title">Inspect the light echo</strong><small id="echo-open-note">Two contacts · one rescue probe</small></span></button></div>
@@ -60,7 +61,7 @@
     <button data-approach="cut"><strong>Cut through</strong><span></span></button>
     <button data-approach="skirt"><strong>Skirt front</strong><span></span></button>
   </div>
-  <div class="actions"><button id="btn-autopilot"><b>↗</b> AUTOPILOT</button><button id="btn-scan"><b>◎</b> SCAN ORBIT</button><button id="btn-starmap"><b>⌖</b> STARMAP <kbd>[M]</kbd></button></div>
+  <div class="actions"><button id="btn-autopilot"><b>↗</b> AUTOPILOT</button><button id="btn-scan"><b>◎</b> SCAN ORBIT</button><button id="btn-surface" hidden><b>◉</b> SURFACE PORTS</button><button id="btn-starmap"><b>⌖</b> STARMAP <kbd>[M]</kbd></button></div>
   <div class="reactor"><small>REACTOR BUS</small><div class="mode-switch" role="group" aria-label="Reactor mode">
     <button data-reactor="cruise" title="1 · economical fuel burn">CRUISE</button><button data-reactor="overdrive" title="2 · stronger acceleration and higher speed">OVERDRIVE</button><button data-reactor="science" title="3 · longer range and faster scans">DEEP SCAN</button>
   </div><div id="performance"></div></div>
@@ -82,6 +83,30 @@
       <button data-bearing="southeast"><b>↘ &nbsp; Southeast</b><span>Flashing contact</span></button>
       <button id="echo-send">Choose a bearing</button><button id="echo-burn">Intercept older light <span>Outer baseline · 4 fuel / 1 day</span></button>
     </section>
+  </div>
+</dialog>
+<dialog id="haven-ports" aria-labelledby="haven-title">
+  <header><div><small>OCEAN COLONY / LANDING CONTROL</small><h2 id="haven-title">Haven Prime</h2></div><button id="haven-close" autofocus>Return to orbit ↗</button></header>
+  <div class="landing-work"><div class="landing-optics">
+    <canvas id="haven-chart" width="820" height="472" tabindex="0" aria-label="Rotate the globe by dragging or with the left and right arrows. The two landing sites can also be selected by name."></canvas>
+    <div class="globe-controls"><button data-degrees="-10" aria-label="Turn ten degrees west">← West</button><output id="land-longitude"></output><button data-degrees="10" aria-label="Turn ten degrees east">East →</button></div><button id="haven-switch" hidden>Back to globe ↗</button>
+  </div><section class="landing-order">
+    <small id="berth-status">ONE BERTH THIS EXPEDITION</small><h3 id="berth-title">Select a landing site</h3>
+    <button data-port="tidewater"><strong>Tidewater Port</strong><span>Equatorial coast · +18 fuel</span></button>
+    <button data-port="aurora"><strong>Aurora Drydock</strong><span>Northern shipyard · +22% hull</span></button>
+    <p>Drag the globe to line up your port with the dashed meridian for 4 extra supplies.</p>
+    <output id="land-align"></output><b id="land-forecast"></b><span id="land-cost"></span><output id="land-receipt" hidden></output>
+    <button id="land-commit">Plot descent</button>
+  </section></div>
+</dialog>
+<dialog id="wake-view" aria-labelledby="wake-title">
+  <header><div><small>HAVEN UPPER ATMOSPHERE</small><h2 id="wake-title">Sailwhale migration</h2></div><button id="wake-close" autofocus>Return to bridge ↗</button></header>
+  <div class="wake-window"><canvas id="wake-scene" width="1120" height="530" aria-label="Flight through the sailwhale's wake. Steer vertically by pointing on the scene or by pressing Up and Down."></canvas>
+    <div class="wake-reading"><b id="wake-status"></b><output id="wake-count"></output></div>
+  </div>
+  <div class="wake-order"><div><p id="wake-guide"></p><small id="wake-risk" hidden></small></div>
+    <div class="wake-commands"><div id="wake-helm" hidden><button data-lift="-1" aria-label="Climb">↑ Climb</button><button data-lift="1" aria-label="Dive">↓ Dive</button></div>
+    <button id="wake-file" hidden>File sample</button><button id="wake-next">Ride the first current</button></div>
   </div>
 </dialog>
 <script type="module" src="game.js"></script>

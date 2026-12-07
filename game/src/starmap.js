@@ -33,6 +33,8 @@ export function quoteTransfer(from, world, approach = 'cut') {
     // A screened approach adds a correction burn and one day coasting outside the front.
     route.fuel = length < 1 ? 0 : world.launchFuel + Math.ceil(route.length / 150) + (route.skirted ? 2 : 0);
     route.days = length < 1 ? 0 : Math.ceil(route.length / 175) + (route.skirted ? 1 : 0);
+    route.wakeSaving=from.wakeChart&&route.ion&&route.fuel>=4?4:0;
+    route.fuel-=route.wakeSaving;
     return route;
 }
 
@@ -46,7 +48,7 @@ export function transferPoint(route, t) {
 
 export function relayBudget(g) {
     const outbound = quoteTransfer(g.ship, g.starMap.relay, g.approach);
-    const home = quoteTransfer(outbound.end, g.starMap.haven, g.approach);
+    const home = quoteTransfer({...outbound.end,wakeChart:g.ship.wakeChart&&!outbound.wakeSaving}, g.starMap.haven, g.approach);
     return {outbound, home, fuel: outbound.fuel + home.fuel, days: outbound.days + home.days};
 }
 
@@ -58,6 +60,10 @@ export function engageTransfer(g) {
     g.keys = {};
     g.transfer = {...route, ticks: 0, duration: Math.max(36, Math.ceil(route.length / (3.5 * g.reactor.speed)))};
     g.resources.spend(route.fuel, route.days);
+    if(route.wakeSaving){
+        g.ship.wakeChart=false;g.modules=g.modules.filter(name=>name!=='LEE CHART · 4 F');
+        g.log('Lee chart used · 4 fuel saved on the ion crossing.');
+    }
     g.resources.burns.push({site: g.target.name, fuel: route.fuel, days: route.days});
     g.log(g.target.name + ' burn committed · ' + route.fuel + ' F / ' + route.days + 'd.');
 }
@@ -128,11 +134,12 @@ export function drawRouteCaption(c, label, width, height) {
     c.font = 'bold 15px Consolas, monospace';
     const w = Math.max(c.measureText(detail).width + 22,
         c.measureText(destination).width + (safe ? 28 : c.measureText(yieldText).width + 64));
-    const beside = safe && p.x - p.r > w + 12;
+    const beside = safe && p.x - p.r > w - 36;
+    const lowerLimb = beside && p.x - p.r < w + 12;
     const x = Math.max(12, Math.min(width - w - 10, beside ? p.x - p.r - w - 13 : p.x - w * .34));
-    const y = Math.min(height - 118, beside ? p.y - 6 : p.y + p.r + 23);
+    const y = Math.min(height - 118, lowerLimb ? p.y + p.r*.53 : beside ? p.y - 6 : p.y + p.r + 23);
     const anchor = Math.max(x + 9, Math.min(x + w - 10, p.x));
-    if (beside) stroke(c, [[p.x - p.r - 2, p.y+7],[x+w, y+15]], tint + 'b3');
+    if (beside) stroke(c, [[p.x - p.r*(lowerLimb ? .74 : 1)-2, p.y+(lowerLimb ? p.r*.66 : 7)],[x+w, y+15]], tint + 'b3');
     else stroke(c, [[p.x, p.y+p.r+3],[anchor, y]], tint + 'b3');
     c.fillStyle = '#0b1524ef'; c.fillRect(x, y, w, 51);
     c.strokeStyle = tint + '81'; c.strokeRect(x + .5, y + .5, w - 1, 50);
@@ -169,10 +176,10 @@ export class StarMap {
             {radius: 790, label: 'Amber Frontier', yield: 2, risk: 'HAZARD'},
             {radius: 1350, label: 'Deep Void', yield: 4, risk: 'ANCIENT SIGNAL'}
         ];
-        this.haven = this.site(1, 'Haven Prime', 'terrestrial', 254, 294, 53, '#88c8e2',
+        this.haven = this.site(1, 'Haven Prime', 'terrestrial', 254, 294, 80, '#88c8e2',
             'Ocean colony', 'Sheltered orbit', 'Colony archives', 10,
             'The harbor lights still follow the evacuation code. The port can fill your tanks or triangulate the last convoy.');
-        this.ember = this.site(3, 'Ember Core', 'volcanic', 724, 468, 77, '#ff814e',
+        this.ember = this.site(3, 'Ember Core', 'volcanic', 746, 471, 95, '#ff814e',
             'Volcanic', 'Ion belt / thermal', 'Colony transponder', 16,
             'A fuel vein and a buried transmitter share one power bus. Divert the next pulse into your tanks or use it to wake the relay.');
         this.relay = this.site(6, 'Void Relay', 'station', 1000, 1190, 56, '#dba87d',
@@ -183,14 +190,14 @@ export class StarMap {
         this.relayPlan = null;
         this.celestialBodies = [
             this.haven,
-            this.site(2, "Titan's Rest", 'gas-giant', 802, 214, 85, '#dfa577',
+            this.site(2, "Titan's Rest", 'gas-giant', 802, 214, 104, '#dfa577',
                 'Gas giant', 'Shear winds', 'Helium-3', 10,
                 'A refinery buoy rides the upper ammonia belt. Its tanks hold fuel and its transponder carries a deep-space route.'),
             this.ember,
-            this.site(4, 'Crimson Dunes', 'desert', -267, 755, 62, '#da9773',
+            this.site(4, 'Crimson Dunes', 'desert', -267, 755, 74, '#da9773',
                 'Canyon world', 'Dust storms', 'Relic alloys', 10,
                 'Erosion has uncovered a navigation observatory. Its master clock still ticks beneath the ceramic vault.'),
-            this.site(5, 'Cryo Veil', 'ocean', -570, -300, 72, '#7bdedb',
+            this.site(5, 'Cryo Veil', 'ocean', -570, -300, 86, '#7bdedb',
                 'Ice world', 'Cryofracture', 'Phase crystals', 14,
                 'Coherent pulses cross the frozen rift. Its crystals can extend the survey array beyond the ice.'),
             this.relay

@@ -10,6 +10,10 @@ When a plotted burn crosses the ion front, select Cut through or Skirt front on 
 
 Kestrel Quay sends two optical returns. The curvature ring buffers older light as the fleet moves away from the port. At the outer baseline, compare the dark dock with its eight-day exposure, scrub the departure, mark a bearing and send the rescue probe. Bringing the lifeboat to Haven earns 20 archive points. The same transmission can be inspected from Ember Core's field record. The two registered harbor views are an original generated environment atlas stored locally; the moving contacts, optical layers and rescue flight are rendered by the game.
 
+A migrating sailwhale crosses the opening flight deck. Select it or press G to follow it above Haven's aurora. Steer the fleet with the arrow keys, W/S or a finger through the charged gaps. File the outer or middle band for 6 or 15 archive, or risk the inner band for 30 and a lee chart. After the outer band, a miss scatters unfiled samples and costs 6% hull. The chart reduces the next direct ion crossing by four fuel. The sailwhale sprite and atmospheric backdrop are original generated local art.
+
+Haven Prime is a larger ocean colony with a rotatable surface globe. Select Haven, open Surface ports and choose Tidewater for fuel or Aurora for hull repairs. Each expedition has one berth and a descent costs one day. Each coast has a separate illustrated berth where the fleet arrives. Line up the port with the landing meridian for four extra supplies. The procedural surface and coastal night lights are baked locally with node tools/bake-haven.mjs.
+
 The central sun has a granular photosphere, sunspots and moving prominences. Flagship and escort shields react independently to debris and surface contact. A manual planetary impact pushes the flagship back into flight.
 
 ## Play locally

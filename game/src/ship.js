@@ -92,8 +92,8 @@ export class SurveyFleet {
             const boat=local(lead,-114-40*(1-settle),74+26*(1-settle),formationHeading);
             drawLifeboat(c,boat,g.frameCount/60);
         }
-        for(const escort of escorts)ship(c,escort,false,g.burning,g.frameCount/60,g.reactor,g.overload);
-        ship(c,lead,true,g.burning,g.frameCount/60,g.reactor,g.overload);
+        for(const escort of escorts)drawSurveyShip(c,escort,false,g.burning,g.frameCount/60,g.reactor,g.overload);
+        drawSurveyShip(c,lead,true,g.burning,g.frameCount/60,g.reactor,g.overload);
     }
 }
 
@@ -203,7 +203,7 @@ function exhaust(c,y,time,thrust) {
     }
 }
 
-function ship(c,pose,flagship,thrust,time,mode,overload){
+export function drawSurveyShip(c,pose,flagship,thrust,time,mode,overload){
     const scale=flagship?1:escortScale;
     c.save();c.translate(pose.x,pose.y);c.rotate(pose.angle);c.scale(scale,scale);
     if(flagship){

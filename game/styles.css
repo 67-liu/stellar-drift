@@ -148,7 +148,7 @@ body[data-view="debrief"] #flight-instruments { display:none }
 }
 
 #echo-open { display:flex; align-items:center; gap:9px; margin-top:9px; padding:4px 9px 4px 4px; pointer-events:auto; background:#0b1828ee; border:1px solid #71868c; letter-spacing:0; box-shadow:0 4px 15px #060c1855 }
-#echo-preview { width:75px; height:38px; object-fit:cover }
+#echo-preview { width:56px; height:28px; object-fit:cover }
 #echo-open strong,#echo-open small { display:block } #echo-open strong { font-size:13px; color:#ffddac } #echo-open small { font-size:10px; margin-top:3px; color:#b9cece }
 body:not([data-view="flight"]) #echo-open { display:none }
 #echo-scope { padding:0; width:min(1228px,95vw); max-width:96vw; max-height:87vh; overflow:auto; color:#e8eeed; background:#101c29; border:1px solid #98aba9; box-shadow:0 18px 90px #020611dd }
@@ -184,3 +184,54 @@ body:not([data-view="flight"]) #echo-open { display:none }
 .port-record .survey-plate figcaption small { font-size:10px }
 @media(max-width:920px){#record-transmission{font-size:10px;padding:4px 6px}.port-record .survey-plate h2{font-size:22px}}
 @media(max-width:650px){#impact-notice{display:none}.port-record .survey-plate figcaption small{display:none}}
+
+#btn-surface[hidden],#haven-ports [hidden] { display:none }
+#btn-surface { color:#adebdd; border-color:#66968e }
+#haven-ports { width:min(1120px,95vw); max-width:96vw; max-height:89vh; padding:0; overflow:auto; border:1px solid #889da6; color:#edf2ee; background:#10202d; box-shadow:0 18px 80px #030812d4 }
+#haven-ports::backdrop { background:#050c18bd }
+#haven-ports header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 20px; border-bottom:1px solid #647981; background:linear-gradient(105deg,#243a49,#14202d) }
+#haven-ports small { font-size:10px; letter-spacing:1.3px; color:#a3d8d0 }
+#haven-title { margin:4px 0 0; color:#ffedd5; font:600 clamp(25px,3vw,40px)/1.05 "Segoe UI",Arial,sans-serif; letter-spacing:-1px }
+#haven-ports button { touch-action:manipulation; padding:8px 11px; font-size:13px; letter-spacing:0 }
+.landing-work { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,25%); align-items:start }
+.landing-optics { min-width:0; background:#091521 }
+#haven-chart { width:100%; height:auto; display:block; touch-action:none; cursor:grab }
+#haven-chart:active { cursor:grabbing }
+#haven-chart:focus-visible { outline:1px solid #92d2ce; outline-offset:-3px }
+.globe-controls { display:flex; align-items:center; justify-content:center; gap:15px; padding:7px; border-top:1px solid #425d66 }
+#haven-switch { margin:7px 12px; color:#c0e1d6 } #haven-switch[hidden] { display:none }
+#land-longitude { width:68px; text-align:center; color:#d4f2e7 }
+.landing-order { display:grid; gap:8px; padding:15px }
+.landing-order h3 { margin:0 0 3px; font:600 23px/1.1 "Segoe UI",Arial,sans-serif }
+.landing-order button strong,.landing-order button span { display:block }
+.landing-order button span { margin-top:3px; font-weight:normal; color:#c2d1d1 }
+.landing-order [aria-pressed="true"] { background:#2c4449; border-color:#98ddd3 }
+.landing-order p { font:14px/1.36 "Segoe UI",Arial,sans-serif; margin:3px 0; color:#cdd7d8 }
+#land-align { color:#e4bf9e; font-size:12px }
+#land-align.in-corridor,#land-receipt { color:#a7efcd }
+#land-forecast { color:#f7e7cd; font-size:20px }
+#land-cost { font-size:12px; color:#b8c6cb }
+#land-commit:not(:disabled) { background:#edba82; color:#24212a }
+@media(max-width:680px){.landing-work{display:block}.landing-order{padding:10px;grid-template-columns:1fr 1fr}.landing-order h3,.landing-order>small,.landing-order p,#land-align,#land-receipt,#land-commit{grid-column:1/-1}.landing-order h3{font-size:20px}#haven-ports header{padding:8px 12px}#haven-ports button{padding:6px 8px}.landing-order{gap:5px}}
+@media(max-height:600px) and (min-width:681px){#haven-ports header{padding:6px 12px}.landing-order{padding:8px;gap:4px}.landing-order h3{font-size:19px}.landing-order p{font-size:12px}#haven-ports button{padding:5px 8px}}
+
+#wake-call { position:absolute; z-index:1; left:0; top:0; padding:4px 8px; color:#e9f7e4; background:#15232ce8; border:1px solid #8dcab7; font:600 12px "Segoe UI",Arial,sans-serif; letter-spacing:.15px; box-shadow:0 2px 10px #09152177 }
+#wake-call.pinned { left:var(--pad); top:auto; bottom:calc(54px + 13vh); transform:none!important }
+#wake-call[hidden],#wake-view [hidden] { display:none }
+#wake-view { padding:0; width:min(1218px,96vw); max-width:97vw; max-height:94vh; overflow:auto; color:#f1f0df; border:1px solid #899ca1; background:#101e29; box-shadow:0 16px 80px #040915db }
+#wake-view::backdrop { background:#060b16c9 }
+#wake-view header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 18px; background:linear-gradient(105deg,#223d45,#11212d) }
+#wake-view header small { color:#addbc9; font-size:10px; letter-spacing:1.6px }
+#wake-title { margin:2px 0 0; font:600 clamp(25px,3vw,38px)/1.06 "Segoe UI",Arial,sans-serif; letter-spacing:-1.1px; color:#fff0d1 }
+#wake-view button { padding:8px 12px; touch-action:manipulation; font-size:13px; letter-spacing:0 }
+.wake-window { position:relative; overflow:hidden; background:#0e1925; border-block:1px solid #47646a }
+#wake-scene { width:100%; height:auto; display:block; touch-action:none; cursor:crosshair }
+.wake-reading { position:absolute; top:12px; left:14px; right:14px; display:flex; justify-content:space-between; gap:11px; pointer-events:none; font:700 12px Consolas,monospace; letter-spacing:1px }
+.wake-reading b,.wake-reading output:not(:empty) { background:#0a1722dc; color:#e4efd9; padding:5px 9px; border-left:2px solid #9be3cc }
+.wake-order { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:12px 18px; background:#152530 }
+.wake-order p { margin:0; color:#e3eddf; font:15px/1.36 "Segoe UI",Arial,sans-serif }
+#wake-risk { display:block; color:#f4c39b; font-size:12px; margin-top:4px }
+.wake-commands,#wake-helm { display:flex; gap:7px; flex-shrink:0 }
+#wake-next { background:#edbc87; color:#22252a } #wake-file { background:#23463f; color:#c8f6db; border-color:#88c9b5 }
+@media(max-width:680px){.wake-order{display:block;padding:8px 10px}.wake-commands{margin-top:7px;flex-wrap:wrap}.wake-order p{font-size:13px}#wake-view header{padding:8px 10px}.wake-reading{top:4px;left:4px;right:4px;font-size:9px}.wake-reading b,.wake-reading output:not(:empty){padding:3px}.wake-order button{padding:6px 8px}}
+@media(max-height:540px) and (min-width:681px){#wake-view{width:min(1000px,89vw)}#wake-title{font-size:22px}#wake-view header,.wake-order{padding:5px 10px}.wake-window{max-height:61vh}#wake-scene{width:auto;max-width:100%;height:auto;max-height:61vh;margin:auto}.wake-order p{font-size:12px}#wake-view button{padding:5px 7px}}

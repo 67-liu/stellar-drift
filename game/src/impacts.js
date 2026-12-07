@@ -32,8 +32,10 @@ export function resolveFleetImpacts(g, previous) {
         if(planet && !slot && !previous.assisted){
             g.ship.x=body.x+nx*(body.size+shield+.2)-(end.x-to.x);
             g.ship.y=body.y+ny*(body.size+shield+.2)-(end.y-to.y);
-            const inward=Math.min(0,g.ship.vx*nx+g.ship.vy*ny);
-            g.ship.vx-=1.48*inward*nx;g.ship.vy-=1.48*inward*ny;
+            const velocity=g.ship.vx*nx+g.ship.vy*ny;
+            // A rotating bow can strike even when the center of mass is stationary.
+            const impulse=Math.max(0,.48*speed-velocity);
+            g.ship.vx+=impulse*nx;g.ship.vy+=impulse*ny;
         }
         if(speed<.34)continue;
         const type=planet?'planet':'debris';

@@ -45,7 +45,7 @@ export class Renderer {
         const project = atlas ? p => projectSector(p,map.center,origin,radius,map.sectorRings)
             : p => ({x:ship.x+(p.x-g.ship.x)*zoom, y:ship.y+(p.y-g.ship.y)*zoom});
         const items = map.celestialBodies.map(body => ({
-            ...project(body), body, r: atlas ? (body.type === 'gas-giant' ? 21 : body.type === 'station' ? 24 : 18)*scale : body.size*zoom
+            ...project(body), body, r: atlas ? (body.type === 'station' ? 24 : Math.max(18,body.size*.236))*scale : body.size*zoom
         }));
         this.hits = items;
         const target = items.find(p => p.body === g.target);
@@ -62,6 +62,7 @@ export class Renderer {
         this.drawBelt(map.asteroids, project, atlas ? .33 : zoom*1.8, t);
         drawCentralSun(c,sun,atlas?13*scale:48*zoom,t);
         const planning = !atlas && !card && !scanning;
+        g.migration.drawBridge(c,g,project,zoom,t,room,h,planning);
         const routes = planning ? drawTransferCorridors(c,g,project,items) : [];
         if (atlas) drawAtlasCourse(c,g,project);
         for (const p of items) {
@@ -151,7 +152,13 @@ export class Renderer {
 
     pick(x,y) {
         const caption = this.captionHits.find(p => x>=p.x && x<=p.x+p.w && y>=p.y && y<=p.y+p.h);
-        return caption?.body ?? this.hits.find(p => Math.hypot(x-p.x,y-p.y) < Math.max(18,p.r*1.25))?.body;
+        if(caption)return caption.body;
+        let closest=null,best=Infinity;
+        for(const p of this.hits){
+            const distance=Math.hypot(x-p.x,y-p.y),relative=distance/p.r;
+            if(distance<=Math.max(18,p.r+6)&&relative<best){closest=p.body;best=relative;}
+        }
+        return closest;
     }
 }
 

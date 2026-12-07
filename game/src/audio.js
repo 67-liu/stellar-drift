@@ -75,6 +75,19 @@ export class Audio {
         osc.stop(this.ctx.currentTime + 0.4);
     }
 
+    playMigrationCall(band,fold) {
+        if(!this.enabled||this.ctx?.state!=='running')return;
+        const t=this.ctx.currentTime,base=[156,196,247][band];
+        for(const [harmonic,level] of [[1,.065],[1.5,.025],[2,.018]]){
+            const voice=this.ctx.createOscillator(),amp=this.ctx.createGain();
+            voice.type='sine';voice.frequency.setValueAtTime(base*harmonic*(1+fold*.04),t);
+            voice.frequency.exponentialRampToValueAtTime(base*harmonic*1.28,t+.44);
+            amp.gain.setValueAtTime(.001,t);amp.gain.exponentialRampToValueAtTime(level,t+.10);
+            amp.gain.exponentialRampToValueAtTime(.001,t+.71);voice.connect(amp);amp.connect(this.ctx.destination);
+            voice.onended=()=>{voice.disconnect();amp.disconnect();};voice.start(t);voice.stop(t+.73);
+        }
+    }
+
     playImpact(surface, speed) {
         if (!this.enabled || this.ctx?.state!=='running') return;
         const now=this.ctx.currentTime, note=this.ctx.createOscillator(), gain=this.ctx.createGain();

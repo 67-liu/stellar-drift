@@ -107,7 +107,7 @@ export class HUD {
         byId('target-type').textContent = b.classification;
         byId('target-hazard').textContent = route.ion ? 'Ion front · −8% hull' : route.skirted ? 'Clears the ion front' : b.hazard;
         byId('target-value').textContent = archiveYield(b)+'x archive · '+b.value;
-        byId('target-cost').textContent = route.fuel+' FUEL / '+route.days+' d';
+        byId('target-cost').textContent = route.fuel+' FUEL / '+route.days+' d'+(route.wakeSaving?' · −4 F LEE':'');
         const lock = scanner.scanning || this.cardOpen;
         const status = lock ? ' · ORBIT LOCK' : b.locked ? ' · ENCRYPTED' : b.discovered ? ' · CATALOGUED' : '';
         byId('acquisition').textContent = 'TRACK / '+Math.round(distance)+' KM'+status;
@@ -121,6 +121,9 @@ export class HUD {
         }
         byId('btn-autopilot').disabled = !g.running || !!g.transfer || lock || b.locked || !route.fuel || !r.canPay(route.fuel,route.days);
         byId('btn-autopilot').title = 'Charge the plotted '+route.fuel+' fuel and '+route.days+' days on departure';
+        const surfacePorts=byId('btn-surface');
+        surfacePorts.hidden=b!==starMap.haven || lock || !g.running;
+        surfacePorts.disabled=!!g.transfer;
         byId('btn-scan').disabled = !g.running || !!g.transfer || lock || b.locked || b.discovered || distance>scanRange(g);
         byId('btn-starmap').disabled = lock || !g.running || !!g.transfer?.echo;
         byId('btn-starmap').setAttribute('aria-pressed',String(g.mapOpen));
@@ -205,6 +208,10 @@ export class HUD {
             const row=document.createElement('li'), award=document.createElement('b');
             award.textContent='+20';row.append('Kestrel survivors',award);entries.append(row);
         }
+        if(g.migration.run.filed){
+            const row=document.createElement('li'),award=document.createElement('b');
+            award.textContent='+'+g.migration.run.filed;row.append('Migration recording',award);entries.append(row);
+        }
         const ledger = byId('report-ledger');
         const burned = r.burns.reduce((sum, leg) => sum + leg.fuel, 0);
         for (const [label, value] of [['Surveyed', r.discoveries + ' / 6 sites'], ['Transfer burns', r.burns.length + ' · ' + burned + ' F'],
@@ -261,6 +268,7 @@ export function bindFlightControls(g, canvas) {
         if (!g.running || g.hud.cardOpen || g.scanner.scanning || g.transfer) return;
         const body = g.renderer.pick(e.clientX, e.clientY);
         if (body) { g.target = body; g.display(); }
+        else if(g.migration.hit(e.clientX,e.clientY))g.migration.show(g);
     });
     canvas.addEventListener('dblclick', e => {
         const body = g.renderer.pick(e.clientX, e.clientY);
@@ -279,7 +287,8 @@ export function bindFlightControls(g, canvas) {
     }
     byId('relaunch').addEventListener('click', () => location.reload());
     document.addEventListener('keydown', e => {
-        if (g.echo.open) return;
+        if (g.echo.open || g.landing.open || g.migration.open) return;
+        if(e.code==='KeyG'&&!e.repeat){g.migration.show(g);return;}
         if (g.hud.cardOpen && e.code === 'Space' && e.target.closest?.('button')) return;
         if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
         if (e.repeat) return;
