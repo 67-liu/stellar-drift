@@ -18,6 +18,8 @@ The central sun has a granular photosphere, sunspots and moving prominences. Fla
 
 The five planets orbit the sun at different speeds and rotate on tilted axes. Haven's clouds drift across its coastlines. Titan's Rest has shearing cloud belts, ring shadows and a transiting moon. Active fissures remain visible on Ember's night side. Open the starmap and drag Orbit forecast to see the next two minutes of motion. Plotted burns lead the destination and the fleet follows its orbit after arrival until you apply thrust. The station stays at its charted position.
 
+The flight deck frames one world at a time. Other contacts appear as distant lights. The destination arrows or sector atlas select a new course. Route choices, signals and survey readings sit along the edges of the bridge. Follow the charged filaments to see where the ion crossing begins. The same sun that lights each planet also catches the bevels of the flagship and its escorts as they turn.
+
 ## Play locally
 
 Run node serve.ts with Node 22.18 or newer and open http://localhost:8080. Select a planet with a click or double-click to fly there. Shift overloads the warp ring, 1–3 switch reactor modes, E launches a probe, and Space starts a survey. Press Space again at the spectral peak to lock resonance and save the survey day. Autopilot pays the displayed fuel and time on departure. Manual thrust spends fuel as you fly. M opens the sector atlas.

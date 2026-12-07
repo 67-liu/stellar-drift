@@ -1,3 +1,4 @@
+import {solarBearing} from './orbits.js';
 import {drawPortArrival, loadHarborArt} from './harbors.js';
 import {bindDialogTaps} from './pointer-input.js';
 import {homeMeridian, projectSurfaceSite} from './haven-globe.js';
@@ -88,7 +89,7 @@ export class HavenLanding {
         const frame=this.arrivalTick>>1;
         if(!this.atBerth||frame===this.lastArrival)return;
         this.lastArrival=frame;const index=this.receipt.site;
-        drawPortArrival(this.canvas,landingSites[index],index===1,this.arrivalTick,g.reactor);
+        drawPortArrival(this.canvas,landingSites[index],index===1,this.arrivalTick,g.reactor,solarBearing(g.starMap.haven));
     }
 
     rotate(g,degrees) {

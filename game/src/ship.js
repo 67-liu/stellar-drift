@@ -1,6 +1,8 @@
-import {surface, polygon} from './textures.js';
+import {polygon} from './textures.js';
+import {bakeHullMaterial, drawLitHull} from './ship-light.js';
+import {solarBearing} from './orbits.js';
 
-export function drawCurvatureRing(c,front,time,thrust,overload,color){
+export function drawCurvatureRing(c,front,time,thrust,overload,color,sun){
     c.save();c.translate(-33,0);c.rotate(-.23);
     const start=front?-Math.PI/2:Math.PI/2, end=start+Math.PI;
     const arc=(rx,ry,a,b,ink,width)=>{
@@ -16,7 +18,9 @@ export function drawCurvatureRing(c,front,time,thrust,overload,color){
     for(let i=0;i<10;i++){
         const a=start+i*Math.PI/10,b=a+Math.PI/10-.037;
         arc(16.4,37.4,a,b,i%3===0?'#9eaeae':'#687b88',5.3);
-        arc(18,39,a+.04,b-.04,'#b8c3bc',.95);
+        const normal=Math.atan2(16*Math.sin((a+b)*.5),37*Math.cos((a+b)*.5));
+        const incident=Math.max(0,Math.cos(normal-sun-.23));
+        arc(18,39,a+.04,b-.04,'rgba(255,215,162,'+(.08+.87*incident)+')',.8+.8*incident);
         if(i%2===0){
             const m=a+.14,x=17*Math.cos(m),y=39*Math.sin(m);
             c.save();c.translate(x,y);c.rotate(Math.atan2(39*Math.cos(m),-17*Math.sin(m)));
@@ -92,8 +96,8 @@ export class SurveyFleet {
             const boat=local(lead,-114-40*(1-settle),74+26*(1-settle),formationHeading);
             drawLifeboat(c,boat,g.frameCount/60);
         }
-        for(const escort of escorts)drawSurveyShip(c,escort,false,g.burning,g.frameCount/60,g.reactor,g.overload);
-        drawSurveyShip(c,lead,true,g.burning,g.frameCount/60,g.reactor,g.overload);
+        for(const escort of escorts)drawSurveyShip(c,escort,false,g.burning,g.frameCount/60,g.reactor,g.overload,solarBearing(escort,g.starMap.center));
+        drawSurveyShip(c,lead,true,g.burning,g.frameCount/60,g.reactor,g.overload,solarBearing(g.ship,g.starMap.center));
     }
 }
 
@@ -185,11 +189,6 @@ function curvatureWake(c,time,power){
     c.restore();
 }
 
-function bake(draw){
-    const image=surface(408,180), c=image.getContext('2d');
-    c.scale(3,3);c.translate(61,30);draw(c);return image;
-}
-
 function exhaust(c,y,time,thrust) {
     const length=thrust?40+2.8*Math.sin(time*23+y):6;
     const x=exhaustPlane;
@@ -203,19 +202,20 @@ function exhaust(c,y,time,thrust) {
     }
 }
 
-export function drawSurveyShip(c,pose,flagship,thrust,time,mode,overload){
+export function drawSurveyShip(c,pose,flagship,thrust,time,mode,overload,starAngle){
+    const sun=starAngle-pose.angle;
     const scale=flagship?1:escortScale;
     c.save();c.translate(pose.x,pose.y);c.rotate(pose.angle);c.scale(scale,scale);
     if(flagship){
-        cruiser??=bake(cruiserHull);
+        cruiser??=bakeHullMaterial(cruiserHull);
         if(thrust)curvatureWake(c,time,overload);
-        drawCurvatureRing(c,false,time,thrust,overload,mode.color);
+        drawCurvatureRing(c,false,time,thrust,overload,mode.color,sun);
         for(const y of [-11,0,11])exhaust(c,y,time,thrust);
     }else{
-        scout??=bake(scoutHull);for(const y of [-14,14])exhaust(c,y,time,thrust);
+        scout??=bakeHullMaterial(scoutHull);for(const y of [-14,14])exhaust(c,y,time,thrust);
     }
-    c.drawImage(flagship?cruiser:scout,-61,-30,136,60);
-    if(flagship)drawCurvatureRing(c,true,time,thrust,overload,mode.color);
+    drawLitHull(c,flagship?cruiser:scout,sun);
+    if(flagship)drawCurvatureRing(c,true,time,thrust,overload,mode.color,sun);
     c.fillStyle=mode.color;c.shadowColor=mode.color;c.shadowBlur=5;
     for(const side of [-1,1])c.fillRect(32,side*13,8,1.8);
     c.restore();

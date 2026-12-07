@@ -15,21 +15,20 @@
   <div id="meters"></div>
   <div class="uplink"><i></i><span id="cargo-state"></span></div>
 </header>
-<button id="wake-call" hidden title="Follow the living migration [G]">Follow the sailwhale ↗</button>
 <main id="flight-region">
   <div class="scene-title"><span id="mode-label">FLIGHT DECK</span><h1 id="sector-title">Amber Frontier</h1><p id="flight-objective"></p>
-    <button id="echo-open"><canvas id="echo-preview" width="160" height="77" aria-hidden="true"></canvas><span><strong id="echo-open-title">Inspect the light echo</strong><small id="echo-open-note">Two contacts · one rescue probe</small></span></button>
+    <output id="scan-reading" hidden></output>
     <label id="orbit-forecast" for="orbit-time">Orbit forecast <output id="orbit-offset" for="orbit-time">Now</output>
       <input id="orbit-time" type="range" min="0" max="120" step="5" value="0" aria-valuetext="Current positions">
     </label></div>
-  <section id="mission-log" class="glass"><div class="panel-label"><i></i> SHIP'S LOG</div><div id="log-content" role="log"></div></section>
-  <section id="relay-budget" class="glass hidden" aria-label="Void Relay return budget">
-    <div class="panel-label"><i></i><b id="budget-label">RELAY KEY / ROUTE OPEN</b></div>
-    <h2>Void Relay</h2><small id="budget-caption">ROUND TRIP / FUEL ON BOARD</small><strong id="budget-total"></strong>
-    <dl><dt>Out to relay</dt><dd id="budget-out"></dd><dt>Home to Haven</dt><dd id="budget-home"></dd></dl>
-    <b id="budget-reserve"></b>
-  </section>
-  <div id="radar-system"><canvas id="radarCanvas" width="156" height="156"></canvas><span>PROXIMITY RADAR</span></div>
+  <div id="flight-window" aria-hidden="true"></div>
+  <div class="flight-dock">
+    <section id="mission-log" class="glass"><div class="panel-label"><i></i> SHIP'S LOG</div><div id="log-content" role="log"></div></section>
+    <nav id="signal-controls" aria-label="Expedition signals"><button id="echo-open"><canvas id="echo-preview" width="160" height="77" aria-hidden="true"></canvas><span><strong id="echo-open-title">Inspect the light echo</strong><small id="echo-open-note">Two contacts · one rescue probe</small></span></button>
+      <button id="wake-call" hidden title="Follow the living migration [G]">Follow the sailwhale ↗</button></nav>
+    <div id="sector-key" aria-label="Risk and yield by sector" hidden></div>
+    <div id="radar-system"><canvas id="radarCanvas" width="156" height="156"></canvas><span>PROXIMITY RADAR</span></div>
+  </div>
   <section id="discovery-card" class="glass hidden" role="dialog" aria-labelledby="discovery-title">
     <div class="file-head"><span id="record-class"></span><b id="file-id"></b></div>
     <figure class="survey-plate">
@@ -54,10 +53,21 @@
     <dl id="report-ledger"></dl>
     <button id="relaunch">NEW EXPEDITION <kbd>[R]</kbd></button>
   </section>
+  <section id="relay-budget" class="glass hidden" aria-label="Void Relay return budget">
+    <div class="panel-label"><i></i><b id="budget-label">RELAY KEY / ROUTE OPEN</b></div>
+    <h2>Void Relay</h2><small id="budget-caption">ROUND TRIP / FUEL ON BOARD</small><strong id="budget-total"></strong>
+    <dl><dt>Out to relay</dt><dd id="budget-out"></dd><dt>Home to Haven</dt><dd id="budget-home"></dd></dl>
+    <b id="budget-reserve"></b>
+  </section>
   <div id="flight-instruments">
   <div class="panel-label"><i></i> TARGET TELEMETRY <span id="target-id"></span></div>
   <div class="scope"><canvas id="target-preview" width="276" height="132"></canvas><span id="acquisition"></span></div>
-  <h2 id="target-name"></h2>
+  <div class="target-heading"><h2 id="target-name"></h2>
+    <div role="group" aria-label="Select destination">
+      <button type="button" data-target-step="-1" aria-label="Previous target">‹</button>
+      <button type="button" data-target-step="1" aria-label="Next target">›</button>
+    </div>
+  </div>
   <dl><dt>CLASS</dt><dd id="target-type"></dd><dt>HAZARD</dt><dd id="target-hazard"></dd><dt>YIELD</dt><dd id="target-value"></dd><dt>TRANSFER</dt><dd id="target-cost"></dd></dl>
   <div id="scan-progress" class="hidden"><div>SCANNING <b id="scan-percent"></b>%</div><canvas id="waveform" width="350" height="96" aria-label="Frequency sweep and gold lock band"></canvas><button id="calibrate">SPACE · LOCK AT PEAK</button></div>
   <div id="approach-options" class="hidden" role="group" aria-label="Approach to the ion front">

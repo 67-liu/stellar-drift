@@ -1,6 +1,6 @@
 import {quoteTransfer, relayBudget, engageTransfer} from './starmap.js';
 import {archiveYield, choiceForecast} from './resources.js';
-import {scanRange, surveyOrbit} from './scanner.js';
+import {scanRange, surveyOrbit, resonanceReadout} from './scanner.js';
 import {cruiseSpeed, reactorModes, surfaceRange} from './physics.js';
 import {bodyArt, TAU} from './textures.js';
 import {wakeCockpitAudio} from './audio.js';
@@ -76,6 +76,18 @@ export class HUD {
         const {resources:r,target:b,scanner,ship,starMap} = g, t = g.frameCount/60;
         const view = !g.running ? 'debrief' : this.cardOpen ? 'record' : scanner.scanning ? 'scan' : g.mapOpen ? 'atlas' : 'flight';
         if (document.body.dataset.view !== view) document.body.dataset.view = view;
+        const key = byId('sector-key');
+        key.hidden = view !== 'atlas' && view !== 'debrief';
+        if (!key.hidden && !key.childElementCount) {
+            for (const ring of starMap.sectorRings) {
+                const item=document.createElement('span'), value=document.createElement('b');
+                value.textContent=ring.yield+'x '+ring.risk;
+                item.append(ring.label.toUpperCase(),value); key.append(item);
+            }
+        }
+        const reading = byId('scan-reading');
+        reading.hidden = !scanner.scanning;
+        if (scanner.scanning) reading.textContent = resonanceReadout(scanner);
         byId('cargo-state').textContent = r.delivered ? 'RECORDER FILED' : starMap.relay.discovered ? 'RECORDER ABOARD'
             : starMap.relay.locked ? 'SEEKING BEACON' : 'RELAY KEY ACTIVE';
         const values = [[Math.floor(r.fuel),r.fuel/r.maxFuel],[r.cycle+'d',r.cycle/r.departureDays],
@@ -84,7 +96,8 @@ export class HUD {
             this.meters[i][0].textContent = value; this.meters[i][1].style.width = Math.min(100,100*fraction)+'%';
         });
         byId('mode-label').textContent = view === 'debrief' ? 'MISSION RECORD / FLOWN TRACK' : g.mapOpen ? 'NAVIGATION / STARMAP' : scanner.scanning ? 'SCIENCE / SPECTROMETER'
-            : this.cardOpen ? 'SCIENCE / FIELD RECORD' : g.slipTicks && g.burning ? 'GRAVITY ASSIST / FUEL-FREE THRUST' : 'NAVIGATION / FLIGHT DECK';
+            : this.cardOpen ? 'SCIENCE / FIELD RECORD' : g.transfer ? (g.hazards.inStorm?'NAVIGATION / ION FIELD':'NAVIGATION / PLOTTED BURN')
+            : g.slipTicks && g.burning ? 'GRAVITY ASSIST / FUEL-FREE THRUST' : 'NAVIGATION / FLIGHT DECK';
         byId('sector-title').textContent = g.mapOpen ? 'Sector Atlas' : scanner.scanning ? 'Orbital Scan'
             : this.cardOpen ? 'Discovery Archive' : starMap.sectorAt(ship.x,ship.y).label;
         const impact=g.hazards.notice, notice=byId('impact-notice');
@@ -109,6 +122,9 @@ export class HUD {
         byId('target-value').textContent = archiveYield(b)+'x archive · '+b.value;
         byId('target-cost').textContent = route.fuel+' FUEL / '+route.days+' d'+(route.wakeSaving?' · −4 F LEE':'');
         const lock = scanner.scanning || this.cardOpen;
+        for (const step of document.querySelectorAll('[data-target-step]')) {
+            step.disabled = !g.running || !!g.transfer || lock;
+        }
         const status = lock ? ' · ORBIT LOCK' : b.locked ? ' · ENCRYPTED' : b.discovered ? ' · CATALOGUED' : '';
         byId('acquisition').textContent = 'TRACK / '+Math.round(distance)+' KM'+status;
         if(g.transfer?.echo){
@@ -129,17 +145,17 @@ export class HUD {
         byId('btn-starmap').setAttribute('aria-pressed',String(g.mapOpen));
         const probe = byId('btn-probe'), drone = g.probes.active;
         probe.disabled = !g.running || !!g.transfer || lock || g.mapOpen || !!drone || !g.probes.nearest(ship);
-        probe.firstChild.textContent = drone ? 'PROBE '+drone.phase.toUpperCase()+' ' : 'LAUNCH PROBE ';
+        probe.firstChild.textContent = drone ? (drone.relay ?? 'PROBE '+drone.phase.toUpperCase())+' ' : 'LAUNCH PROBE ';
         for (const button of document.querySelectorAll('[data-reactor]')) {
             button.setAttribute('aria-pressed',String(button.textContent===g.reactor.name));
             button.disabled = !!g.transfer; button.style.setProperty('--bus',g.reactor.color);
         }
         byId('performance').textContent = 'MAX '+Math.round(60*cruiseSpeed*g.reactor.speed*(g.overload?2:1))+' km/s · SCAN '+Math.round(scanRange(g))+' km';
         const scope = byId('target-preview'); if(g.transfer?.echo)drawPortExposure(scope,g.echo.oldest,g.frameCount%481,null);
-        else instrument(scope.getContext('2d'),scope.width,scope.height,b,t);
+        else if (view === 'atlas') instrument(scope.getContext('2d'),scope.width,scope.height,b,t);
         byId('flight-status').textContent = !g.running ? (r.isVictory()?'MISSION COMPLETE':'MISSION ENDED') :
             g.mapOpen?'SECTOR STARMAP':this.cardOpen?'ARCHIVE REVIEW':scanner.scanning?'SIGNAL ACQUISITION':
-            g.transfer?'TRANSFER BURN':g.overload?'CURVATURE OVERLOAD':g.slipTicks?'GRAVITY ASSIST':'MANUAL FLIGHT';
+            g.hazards.inStorm?'INSIDE ION FIELD':g.transfer?'TRANSFER BURN':g.overload?'CURVATURE OVERLOAD':g.slipTicks?'GRAVITY ASSIST':'MANUAL FLIGHT';
         byId('coordinates').textContent = 'X '+Math.round(ship.x)+'  /  Y '+Math.round(ship.y);
         const modules = byId('modules'), names = g.modules.join('|');
         if (modules.dataset.modules !== names) {
@@ -259,20 +275,35 @@ export function bindFlightControls(g, canvas) {
         if (!g.running || g.hud.cardOpen || g.scanner.scanning || g.transfer?.echo) return;
         g.mapOpen = !g.mapOpen; g.hover = g.pointer = null; g.keys = {};
     });
+    const canPick = () => g.running && !g.hud.cardOpen && !g.scanner.scanning && !g.transfer;
+    let lastPick = null;
+    const sameTap = e => lastPick && lastPick.body===g.target && lastPick.atlas===g.mapOpen &&
+        e.timeStamp-lastPick.time<500 && Math.hypot(e.clientX-lastPick.x,e.clientY-lastPick.y)<7;
+    for (const button of document.querySelectorAll('[data-target-step]')) {
+        button.addEventListener('click', action(() => {
+            if (!canPick()) return;
+            const worlds=g.starMap.celestialBodies, index=worlds.indexOf(g.target);
+            g.target=worlds[(index+Number(button.dataset.targetStep)+worlds.length)%worlds.length];
+            g.pointer=g.hover=null; lastPick=null;
+        }));
+    }
     const selectMode = key => {
         if (g.running && !g.transfer) { g.reactor = reactorModes[key]; g.display(); }
     };
     canvas.addEventListener('pointermove', e => { g.pointer = {x:e.clientX, y:e.clientY}; g.repaint = true; });
     canvas.addEventListener('pointerleave', () => { g.pointer = g.hover = null; g.repaint = true; });
     canvas.addEventListener('pointerdown', e => {
-        if (!g.running || g.hud.cardOpen || g.scanner.scanning || g.transfer) return;
-        const body = g.renderer.pick(e.clientX, e.clientY);
-        if (body) { g.target = body; g.display(); }
+        if (!canPick()) return;
+        // The first tap may reframe the destination before the second tap arrives.
+        const body = sameTap(e) ? lastPick.body : g.renderer.pick(e.clientX, e.clientY);
+        lastPick = body ? {body,x:e.clientX,y:e.clientY,time:e.timeStamp,atlas:g.mapOpen} : null;
+        if (body) { g.target=body; g.display(); }
         else if(g.migration.hit(e.clientX,e.clientY))g.migration.show(g);
     });
     canvas.addEventListener('dblclick', e => {
-        const body = g.renderer.pick(e.clientX, e.clientY);
-        if (body && body === g.target) plot();
+        if (!canPick()) return;
+        const body = sameTap(e) ? lastPick.body : g.renderer.pick(e.clientX,e.clientY);
+        if (body && body===g.target) { lastPick=null; plot(); }
     });
     for (const [id, handler] of Object.entries({
         'btn-scan':scan, calibrate:scan, 'btn-probe':probe, 'btn-autopilot':plot, 'btn-starmap':atlas

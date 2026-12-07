@@ -1,12 +1,11 @@
-import {archiveYield} from './resources.js';
 import {bindSolarOrbits, orbitPosition} from './orbits.js';
 import {courseEntersIonStorm} from './hazards.js';
-import {createRandom, circle, stroke, text, polygon, TAU} from './textures.js';
+import {createRandom, circle, stroke, TAU} from './textures.js';
 
 export function quoteTransfer(from, world, approach = 'cut', speed = 1, departureIn = 0) {
     const now = orbitPosition(world, departureIn);
     let route = courseTo(from, world, now, approach);
-    const duration = route.fuel ? Math.max(36, Math.ceil(route.length / (3.5 * speed))) : 0;
+    const duration = route.fuel ? Math.max(36, Math.ceil(route.length / (6.6 * speed))) : 0;
     if (duration && world.orbit) {
         route = courseTo(from, world, orbitPosition(world, departureIn + duration), approach);
     }
@@ -43,8 +42,8 @@ function courseTo(from, world, arrival, approach) {
     if (route.ion) route = first;
     route.skirted = !port && route !== first && !route.ion;
     // A screened approach adds a correction burn and one day coasting outside the front.
-    route.fuel = length < 1 ? 0 : world.launchFuel + Math.ceil(route.length / 150) + (route.skirted ? 2 : 0);
-    route.days = length < 1 ? 0 : Math.ceil(route.length / 175) + (route.skirted ? 1 : 0);
+    route.fuel = length < 1 ? 0 : world.launchFuel + Math.ceil(route.length / 300) + (route.skirted ? 2 : 0);
+    route.days = length < 1 ? 0 : Math.ceil(route.length / 410) + (route.skirted ? 1 : 0);
     route.wakeSaving=from.wakeChart&&route.ion&&route.fuel>=4?4:0;
     route.fuel-=route.wakeSaving;
     return route;
@@ -100,80 +99,55 @@ export function advanceTransfer(g) {
     g.log(route.world.name + ' orbit acquired.');
 }
 
-export function drawTransferCorridors(c, g, project, items) {
-    const {haven, ember, relay} = g.starMap;
-    const other = g.target === haven ? (relay.locked ? ember : relay) : g.target;
-    const labels = [];
-    if(g.transfer?.echo) {
-        const r=g.transfer,a=project(r.start),b=project(r.bend),z=project(r.end);
-        c.save();c.strokeStyle='#92e4de';c.lineWidth=2;c.setLineDash([8,6]);c.beginPath();
-        c.moveTo(a.x,a.y);c.quadraticCurveTo(b.x,b.y,z.x,z.y);c.stroke();c.setLineDash([]);
-        circle(c,z.x,z.y,13,'#91e1dc',2);text(c,'8d / LIGHT INTERCEPT',z.x+16,z.y+3,'#baf1e4',12);c.restore();
-        return labels;
+export function flightCourses(g) {
+    if (g.transfer) {
+        const leg=g.transfer, progress=leg.ticks/leg.duration, u=progress*progress*(3-2*progress);
+        return [{...leg, start:g.ship, bend:{x:leg.bend.x+(leg.end.x-leg.bend.x)*u,y:leg.bend.y+(leg.end.y-leg.bend.y)*u}}];
     }
-    for (const world of [haven, other]) {
-        if (world.locked) continue;
-        const route = g.transfer?.world === world ? g.transfer : quoteTransfer(g.ship, world, g.approach, g.reactor.speed);
-        const p = items.find(item => item.body === world);
-        if (!route.length) continue;
-        const start = project(route.start), bend = project(route.bend), end = project(route.end);
-        const safe = world === haven && !route.ion, tint = safe ? '#8ffff0' : '#ffb870';
-        c.save();
-        c.beginPath(); c.moveTo(start.x, start.y); c.quadraticCurveTo(bend.x, bend.y, end.x, end.y);
-        c.lineWidth = 6; c.strokeStyle = '#08111fb3'; c.stroke();
-        c.lineWidth = 2.7; c.strokeStyle = tint; c.setLineDash(safe ? [7, 6] : [13, 6]); c.stroke();
-        c.setLineDash([3, 4]);
-        stroke(c, [[end.x,end.y],[p.x,p.y]], tint + 'c9', 1.6);
-        c.setLineDash([]);
-        circle(c, end.x, end.y, 3.5, tint, 1.5);
-        if (route.length > 52) {
-            const mark = project(transferPoint(route, .62)), next = project(transferPoint(route, .65));
-            c.translate(mark.x, mark.y); c.rotate(Math.atan2(next.y-mark.y, next.x-mark.x));
-            polygon(c, [[-5,-4],[5,0],[-5,4],[-2,0]], tint);
+    if (g.target.locked) return [];
+    const leg=quoteTransfer(g.ship,g.target,g.approach,g.reactor.speed);
+    if (!leg.length) return [];
+    if (leg.ion || leg.skirted) {
+        // Near launch the sheltered port is a genuine alternative to the frontier destination.
+        const haven=g.starMap.haven;
+        if (g.target!==haven && Math.hypot(g.ship.x-haven.x,g.ship.y-haven.y)<560) {
+            const refuge=quoteTransfer(g.ship,haven,'cut',g.reactor.speed);
+            if (refuge.fuel && !refuge.ion) return [leg,refuge];
         }
-        c.restore();
-        labels.push({p, route, safe, tint});
+        const other=quoteTransfer(g.ship,g.target,leg.skirted?'cut':'skirt',g.reactor.speed);
+        if (other.skirted || (leg.skirted && other.ion)) return [leg,other];
     }
-    return labels;
+    return [leg];
 }
 
-export function drawRouteCaption(c, label, width, height) {
-    const {p, route, safe, tint} = label, b = p.body;
-    if (p.x < p.r || p.x > width - p.r / 3 || p.y < 96 || p.y > height - 85) return;
-    const yieldText = b.discovered ? 'CHARTED' : archiveYield(b) + 'x ARCHIVE';
-    const destination = b.name.toUpperCase();
-    const detail = route.fuel + ' F · ' + route.days + 'd · ' +
-        (safe ? (b.discovered ? 'HOME PORT' : 'SAFE REFUEL') : route.skirted ? 'SKIRT ION FRONT' : route.ion ? 'ION HAZARD' : b.hazard.toUpperCase());
+export function drawFlightCourses(c, courses, project, home) {
+    if (!courses.length) return;
+    const trace = (leg, ink, width, dash) => {
+        const start=project(leg.start), bend=project(leg.bend), tip=project(leg.end);
+        c.beginPath(); c.moveTo(start.x,start.y); c.quadraticCurveTo(bend.x,bend.y,tip.x,tip.y);
+        c.strokeStyle=ink; c.lineWidth=width; c.setLineDash(dash); c.stroke();
+    };
+    const [leg,other]=courses;
     c.save();
-    c.font = 'bold 15px Consolas, monospace';
-    const w = Math.max(c.measureText(detail).width + 22,
-        c.measureText(destination).width + (safe ? 28 : c.measureText(yieldText).width + 64));
-    const beside = safe && p.x - p.r > w - 36;
-    const lowerLimb = beside && p.x - p.r < w + 12;
-    const x = Math.max(12, Math.min(width - w - 10, beside ? p.x - p.r - w - 13 : p.x - w * .34));
-    const y = Math.min(height - 118, lowerLimb ? p.y + p.r*.53 : beside ? p.y - 6 : p.y + p.r + 23);
-    const anchor = Math.max(x + 9, Math.min(x + w - 10, p.x));
-    if (beside) stroke(c, [[p.x - p.r*(lowerLimb ? .74 : 1)-2, p.y+(lowerLimb ? p.r*.66 : 7)],[x+w, y+15]], tint + 'b3');
-    else stroke(c, [[p.x, p.y+p.r+3],[anchor, y]], tint + 'b3');
-    c.fillStyle = '#0b1524ef'; c.fillRect(x, y, w, 51);
-    c.strokeStyle = tint + '81'; c.strokeRect(x + .5, y + .5, w - 1, 50);
-    c.fillStyle = tint; c.fillRect(x, y, 3, 51);
-    c.font = 'bold 18px Consolas, monospace'; c.fillStyle = '#f1f3e9';
-    c.fillText(destination, x + 10, y + 22);
-    if (!safe) {
-        c.font = 'bold 14px Consolas, monospace'; c.fillStyle = tint; c.textAlign = 'right';
-        c.fillText(yieldText, x + w - 9, y + 21);
+    if(other){
+        const ink=other.ion?'#dab08580':'#9bddcdb5';
+        trace(other,ink,1.35,[3,6]);
+        if(other.world!==leg.world){
+            const arrival=project(other.end);
+            circle(c,arrival.x,arrival.y,3,ink,1);
+        }
     }
-    c.textAlign = 'left'; c.font = 'bold 15px Consolas, monospace'; c.fillStyle = tint;
-    c.fillText(detail, x + 10, y + 41); c.restore();
-    return {x, y, w, h:51, body:b};
+    const tint=leg.echo || (leg.world===home && !leg.ion) ? '#9ad5c8' : '#e6bd88';
+    trace(leg,tint,1.65,[9,6]);c.setLineDash([]);
+    const tip=project(leg.end);circle(c,tip.x,tip.y,3.5,tint,1.3);
+    c.restore();
 }
 
 export function generateAsteroidBelt(center) {
     const random = createRandom(3374);
     return Array.from({length: 185}, () => {
         const angle = random() * Math.PI * 2;
-        const radius = 413 + (random() + random() - 1) * 91;
+        const radius = 542 + (random() + random() - 1) * 105;
         return {
             x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius,
             size: 1.5 + 7 * random() ** 2, rotation: random() * 6.28,
@@ -184,19 +158,19 @@ export function generateAsteroidBelt(center) {
 
 export class StarMap {
     constructor() {
-        this.center = {x: 120, y: 515};
+        this.center = {x: -14, y: 736, size: 54, type: 'star'};
         this.sectorRings = [
-            {radius: 280, label: 'Inner Ring', yield: 1, risk: 'SAFE'},
-            {radius: 790, label: 'Amber Frontier', yield: 2, risk: 'HAZARD'},
-            {radius: 1350, label: 'Deep Void', yield: 4, risk: 'ANCIENT SIGNAL'}
+            {radius: 560, label: 'Inner Ring', yield: 1, risk: 'SAFE'},
+            {radius: 1580, label: 'Amber Frontier', yield: 2, risk: 'HAZARD'},
+            {radius: 2700, label: 'Deep Void', yield: 4, risk: 'ANCIENT SIGNAL'}
         ];
         this.haven = this.site(1, 'Haven Prime', 'terrestrial', 254, 294, 80, '#88c8e2',
             'Ocean colony', 'Sheltered orbit', 'Colony archives', 10,
             'The harbor lights still follow the evacuation code. The port can fill your tanks or triangulate the last convoy.');
-        this.ember = this.site(3, 'Ember Core', 'volcanic', 746, 471, 95, '#ff814e',
+        this.ember = this.site(3, 'Ember Core', 'volcanic', 1238, 648, 95, '#ff814e',
             'Volcanic', 'Ion belt / thermal', 'Colony transponder', 16,
             'A fuel vein and a buried transmitter share one power bus. Divert the next pulse into your tanks or use it to wake the relay.');
-        this.relay = this.site(6, 'Void Relay', 'station', 1000, 1190, 56, '#dba87d',
+        this.relay = this.site(6, 'Void Relay', 'station', 1746, 2086, 56, '#dba87d',
             'Orbital station', 'Debris field', 'Navigation core', 16,
             'The silent array answers with a chart of the evacuation fleet. Bring its flight recorder home to Haven Prime.');
         this.relay.locked = true;
@@ -205,14 +179,14 @@ export class StarMap {
         this.relayPlan = null;
         this.celestialBodies = [
             this.haven,
-            this.site(2, "Titan's Rest", 'gas-giant', 802, 214, 104, '#dfa577',
+            this.site(2, "Titan's Rest", 'gas-giant', 1180, -185, 104, '#dfa577',
                 'Gas giant', 'Shear winds', 'Helium-3', 10,
                 'A refinery buoy rides the upper ammonia belt. Its tanks hold fuel and its transponder carries a deep-space route.'),
             this.ember,
-            this.site(4, 'Crimson Dunes', 'desert', -267, 755, 74, '#da9773',
+            this.site(4, 'Crimson Dunes', 'desert', -788, 1216, 74, '#da9773',
                 'Canyon world', 'Dust storms', 'Relic alloys', 10,
                 'Erosion has uncovered a navigation observatory. Its master clock still ticks beneath the ceramic vault.'),
-            this.site(5, 'Cryo Veil', 'ocean', -570, -300, 86, '#7bdedb',
+            this.site(5, 'Cryo Veil', 'ocean', -1394, -894, 86, '#7bdedb',
                 'Ice world', 'Cryofracture', 'Phase crystals', 14,
                 'Coherent pulses cross the frozen rift. Its crystals can extend the survey array beyond the ice.'),
             this.relay
@@ -276,7 +250,6 @@ export function drawOrbitForecast(c, map, project, selected, scale) {
         c.stroke(); c.setLineDash([]);
         const r=Math.max(4,7*scale);
         circle(c,point.x,point.y,r,color,1.4);
-        if(body===selected)text(c,'+'+seconds+' s',point.x+r+4,point.y-3,color,12);
         hits.push({...point,r,body});
     }
     c.restore(); return hits;
@@ -302,25 +275,6 @@ export function drawSectorRings(c, origin, radius) {
         c.setLineDash([2,7]); stroke(c,[[x,y],[x+dx*radius,y+dy*radius]],'#b0bdcb49'); c.setLineDash([]);
     }
     c.restore();
-}
-
-export function labelSectorYields(c, origin, radius, sectors) {
-    const angles = [Math.PI*.96, Math.PI*1.14, Math.PI*1.305];
-    for (const [i, sector] of sectors.entries()) {
-        const r = radius * [.42,.72,1][i], a = angles[i];
-        const x = origin.x + Math.cos(a)*r, y = origin.y + Math.sin(a)*r;
-        const label = sector.yield + 'x ' + sector.risk;
-        c.save(); c.font='bold 18px Consolas, monospace';
-        const width = Math.max(c.measureText(label).width + 21, 114);
-        const end = x - 14, top = y - 31;
-        const tint = ['#a2e1d7','#ffbb83','#d1bcff'][i];
-        stroke(c,[[x,y],[end,y-6],[end-12,y-6]],tint+'b0');
-        c.fillStyle = '#0c1525f0'; c.fillRect(end-width,top,width,42);
-        c.fillStyle = tint; c.fillRect(end-width,top,2,42);
-        text(c,sector.label.toUpperCase(),end-width+8,top+14,tint,12);
-        c.font='bold 18px Consolas, monospace'; c.fillStyle='#f0efea';
-        c.fillText(label,end-width+8,top+34); c.restore();
-    }
 }
 
 export function drawAtlasCourse(c, g, plot) {

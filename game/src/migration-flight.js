@@ -1,3 +1,4 @@
+import {solarBearing} from './orbits.js';
 import {advanceWake, enterWakeBand, fileWakeSamples, newMigration, steerWake, wakeBands} from './migration.js';
 import {drawSailwhale, drawWakeScene} from './sailwhale-renderer.js';
 import {bindDialogTaps} from './pointer-input.js';
@@ -51,7 +52,7 @@ export class MigrationFlight {
     paint(g,force=false) {
         const r=this.run,frame=r.clock>>1;
         if(force||this.lastFrame!==frame){
-            drawWakeScene(this.canvas.getContext('2d'),r,g.reactor);
+            drawWakeScene(this.canvas.getContext('2d'),r,g.reactor,solarBearing(g.ship,g.starMap.center));
             this.lastFrame=frame;
         }
         const sig=[r.phase,r.band,r.fold,r.filed].join('/');
@@ -72,33 +73,20 @@ export class MigrationFlight {
         el('wake-close').textContent=riding?'Pause & return ↗':'Return to bridge ↗';
     }
 
-    drawBridge(c,g,project,zoom,time,room,height,visible) {
-        const r=this.run,point=project({x:478+27*Math.sin(time*.09),y:166+12*Math.sin(time*.14)});
-        const w=207*zoom, near=Math.hypot(478-g.ship.x,166-g.ship.y)<700;
-        const onScreen=point.x>26&&point.x<room-16&&point.y>65&&point.y<height-76;
-        const show=visible&&onScreen&&near;
-        this.available=visible&&near;this.call.disabled=!!g.transfer;
-        this.marker=show?{...point,w}:null;
-        if(show){
-            c.save();c.globalAlpha=.85;
-            for(let i=0;i<3;i++){
-                c.beginPath();c.moveTo(point.x-w*.33,point.y+i*3);
-                c.quadraticCurveTo(point.x-w*.88,point.y+17*zoom+i*3,point.x-w*1.03,point.y+5*Math.sin(time*.5+i));
-                c.strokeStyle=i===1?'#b6e2da70':'#7fcfc653';c.lineWidth=(i+1)*.59;c.stroke();
-            }
-            c.restore();drawSailwhale(c,point.x,point.y,w,time);
+    drawBridge(c,g,project,zoom,time,view,visible) {
+        const run=this.run, point=project({x:478+27*Math.sin(time*.09),y:295+12*Math.sin(time*.14)});
+        const w=Math.min(68*zoom,view.width*.105), near=Math.hypot(478-g.ship.x,295-g.ship.y)<700;
+        const inView=point.x>view.left+w/2 && point.x<view.right-w/2 && point.y>view.top+w/3 && point.y<view.bottom-w/3;
+        this.available=visible&&near;
+        this.marker=this.available && inView ? {...point,w} : null;
+        this.call.disabled=!!g.transfer;
+        this.call.hidden=!visible || (!near && run.phase==='sighted');
+        if(this.marker){
+            c.save(); c.globalAlpha=.65;
+            drawSailwhale(c,point.x,point.y,w,time);
+            c.restore();
         }
-        const compact=g.renderer.w<680;
-        const pinned=visible && (near||r.phase!=='sighted') && (compact||(!onScreen&&r.phase!=='sighted'));
-        this.call.hidden=!show&&!pinned;
-        if(this.call.hidden)return;
-        this.call.classList.toggle('pinned',pinned);
-        if(!pinned){
-            const left=Math.round(Math.max(4,Math.min(room-157,point.x-67))),top=Math.round(point.y+w*.255);
-            const pos='translate('+left+'px,'+top+'px)';
-            if(this.call.style.transform!==pos)this.call.style.transform=pos;
-        }
-        const label=r.phase==='filed'?'Migration record ↗':r.phase==='sighted'?'Follow the sailwhale ↗':'Migration signal ↗';
+        const label=run.phase==='filed'?'Migration record ↗':run.phase==='sighted'?'Follow the sailwhale ↗':'Migration signal ↗';
         if(this.call.textContent!==label)this.call.textContent=label;
     }
 

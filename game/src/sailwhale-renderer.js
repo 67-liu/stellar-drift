@@ -29,7 +29,7 @@ export function drawSailwhale(c,x,y,width,time) {
     c.restore();
 }
 
-export function drawWakeScene(c,run,mode) {
+export function drawWakeScene(c,run,mode,sun) {
     const time=run.clock/60, band=wakeBands[run.band], riding=run.phase==='riding';
     c.clearRect(0,0,stageW,stageH);
     if(sky){
@@ -71,9 +71,9 @@ export function drawWakeScene(c,run,mode) {
     });c.stroke();c.restore();
     const y=run.y*stageH,pitch=Math.max(-.35,Math.min(.35,run.speed*14));
     c.save();c.translate(shipX,y);c.scale(.72,.72);
-    drawSurveyShip(c,{x:-46,y:30,angle:pitch},false,true,time,mode,false);
-    drawSurveyShip(c,{x:-59,y:-35,angle:pitch},false,true,time,mode,false);
-    drawSurveyShip(c,{x:0,y:0,angle:pitch},true,true,time,mode,false);c.restore();
+    drawSurveyShip(c,{x:-46,y:30,angle:pitch},false,true,time,mode,false,sun);
+    drawSurveyShip(c,{x:-59,y:-35,angle:pitch},false,true,time,mode,false,sun);
+    drawSurveyShip(c,{x:0,y:0,angle:pitch},true,true,time,mode,false,sun);c.restore();
     if(run.pulse){
         const success=run.pulse>0,power=Math.abs(run.pulse)/(success?40:33),tone=success?'#ffe4a0':'#f9a99c';
         c.save();c.translate(shipX-25,y);c.globalAlpha=power;c.strokeStyle=tone;c.lineWidth=2;

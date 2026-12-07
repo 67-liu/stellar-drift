@@ -113,12 +113,5 @@ export function drawReconProbe(c, probes, project, time, fleet) {
     }
     polygon(c,[[-6,-4],[4,-4],[10,0],[3,4],[-6,4]],'#d7e8df','#60838e');
     c.fillStyle='#ffcb80'; c.fillRect(1,-2,4,3); c.restore();
-    const x = p.x - 97, y = p.y + 23;
-    stroke(c,[[p.x-5,p.y+8],[p.x-16,y+4]],'#a1d8d7a0');
-    c.font = 'bold 16px Consolas, monospace';
-    const detail = active.rescue ? (active.phase==='returning'?'RETURNING':'ON INTERCEPT') : active.relay ?? (active.target.cargo === 'fuel' ? 'WRECK · 8 FUEL' : 'SIGNAL BUOY');
-    const w = Math.max(c.measureText('RECON PROBE').width, c.measureText(detail).width) + 16;
-    c.fillStyle='#0b1828ed'; c.fillRect(x,y,w,45);
-    c.fillStyle='#9de1d7'; c.font='bold 13px Consolas, monospace'; c.fillText(active.rescue?'RESCUE PROBE':'RECON PROBE',x+7,y+15);
-    c.fillStyle='#ffe1a6'; c.font='bold 16px Consolas, monospace'; c.fillText(detail,x+7,y+36); c.restore();
+    c.restore();
 }

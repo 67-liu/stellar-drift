@@ -174,7 +174,10 @@ export function surveyOrbit(g) {
 export function advanceOrbitalScan(g) {
     const body = g.scanner.target, orbit = g.scanOrbit, ship = g.ship;
     const arc = (g.scanner.ticks + 1) * .0032;
-    const radius = orbit.radius / (1 + .045 * Math.sin(arc)), angle = orbit.bearing - arc;
+    const sweep = Math.min(1,(g.scanner.progress + g.reactor.scan * (g.scanner.locked ? 2 : 1)) / g.scanner.scanDuration);
+    // Back out for the three-ship baseline, then close the orbit as the instruments finish.
+    const radius = orbit.radius + 108 * Math.sin(Math.PI * sweep) ** 2;
+    const angle = orbit.bearing - arc;
     const x = body.x + radius * Math.cos(angle), y = body.y + radius * Math.sin(angle);
     ship.vx = x - ship.x; ship.vy = y - ship.y;
     ship.x = x; ship.y = y;
@@ -200,23 +203,9 @@ export function advanceOrbitalScan(g) {
     g.hud.showDiscoveryCard(g, body, discoveryChoices(g, body), choice => applyChoice(g, body, choice));
 }
 
-export function drawResonanceReadout(c, scanner, target, room, height) {
+export function resonanceReadout(scanner) {
     const quality = scanner.locked ? scanner.lockQuality : scanner.resonance;
-    const reward = scanner.locked ? '−1 CYCLE SAVED' : 'AWAITING LOCK';
-    const result = 'RESONANCE ' + quality + '% · ' + reward;
-    const progress = Math.floor(100 * scanner.progress / scanner.scanDuration);
-    c.save();
-    c.font = 'bold 23px Consolas, monospace';
-    const width = Math.min(room-16, c.measureText(result).width + 30);
-    const x = Math.max(8, Math.min(room - width - 12, target.x - width/2));
-    const y = Math.max(Math.min(98, height*.15), target.y - target.r * 1.35 - 68);
-    c.fillStyle = '#0a1727f3'; c.fillRect(x,y,width,60);
-    c.strokeStyle = '#9fe3d9a1'; c.strokeRect(x+.5,y+.5,width-1,59);
-    c.font = 'bold 14px Consolas, monospace'; c.fillStyle = '#b2dbd6';
-    c.fillText((progress>=60?'CONTACT RESOLVED':'ORBITAL SPECTRUM')+'  /  '+progress+'%',x+12,y+18);
-    c.font = 'bold 23px Consolas, monospace'; c.fillStyle = scanner.locked ? '#ffcf90' : '#e1f7f0';
-    c.fillText(result,x+12,y+45,width-24);
-    c.fillStyle='#78d8cd'; c.fillRect(x,y+57,width*progress/100,3); c.restore();
+    return 'RESONANCE ' + quality + '% · ' + (scanner.locked ? '−1 CYCLE SAVED' : 'AWAITING LOCK');
 }
 
 export function scanCone(c,s,b,r,p,t){
@@ -235,7 +224,7 @@ export function scanCone(c,s,b,r,p,t){
 }
 
 export function detectEmberCarrier(g) {
-    if (!g.emberSignal && surfaceRange(g.ship, g.starMap.ember) <= 310) {
+    if (!g.emberSignal && surfaceRange(g.ship, g.starMap.ember) <= 810) {
         g.emberSignal = true;
         g.log('Ember carrier resolved · 3x archive.');
     }

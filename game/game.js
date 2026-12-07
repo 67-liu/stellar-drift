@@ -1,17 +1,17 @@
-import {installBridgeActivities, loadBridgeArt} from './src/bridge.js';
-import {advanceSolarSystem} from './src/orbits.js';
-import {newRescue, receivePortLight} from './src/echo.js';
-import {StarMap, quoteTransfer, advanceTransfer} from './src/starmap.js';
-import {ExpeditionBudget, checkMissionReturn} from './src/resources.js';
-import {updateFlightHazards, advanceFlightWeather} from './src/hazards.js';
-import {ReconProbes} from './src/probes.js';
-import {Scanner, advanceOrbitalScan, detectEmberCarrier} from './src/scanner.js';
-import {flyManual, reactorModes} from './src/physics.js';
-import {recordFlightTrail} from './src/ship.js';
-import {Audio} from './src/audio.js';
 import {Renderer} from './src/renderer.js';
 import {HUD, bindFlightControls} from './src/hud.js';
+import {StarMap, quoteTransfer, advanceTransfer} from './src/starmap.js';
+import {advanceSolarSystem} from './src/orbits.js';
+import {flyManual, reactorModes} from './src/physics.js';
+import {updateFlightHazards, advanceFlightWeather} from './src/hazards.js';
+import {recordFlightTrail} from './src/ship.js';
+import {ReconProbes} from './src/probes.js';
+import {Scanner, advanceOrbitalScan, detectEmberCarrier} from './src/scanner.js';
+import {ExpeditionBudget, checkMissionReturn} from './src/resources.js';
+import {newRescue, receivePortLight} from './src/echo.js';
+import {Audio} from './src/audio.js';
 import {prepareOrbitalArt} from './src/textures.js';
+import {installBridgeActivities, loadBridgeArt} from './src/bridge.js';
 
 export function runFlightFrame(now) {
     if (last !== null) accumulator += Math.min(150, now - last);
